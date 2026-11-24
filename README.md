@@ -21,27 +21,28 @@ My agent skills, picked from several skill stacks and trimmed to plain folders. 
 
 Where each skill came from. `local` means the skill is rewritten here and has no upstream copy.
 
-| Skill                       | Repo                                                       | Upstream path                                       |
-| --------------------------- | ---------------------------------------------------------- | --------------------------------------------------- |
-| code-review-and-quality     | addyosmani/agent-skills                                    | skills/code-review-and-quality                      |
-| code-simplification         | addyosmani/agent-skills                                    | skills/code-simplification                          |
-| comment-sicko               | local (pstack agents/comment-sicko.md from cursor/plugins) | none                                                |
-| documentation-and-adrs      | addyosmani/agent-skills                                    | skills/documentation-and-adrs                       |
-| deslop                      | cursor/plugins                                             | cursor-team-kit/skills/deslop                       |
-| grill-me                    | local (grilling from mattpocock/skills)                    | none                                                |
-| handoff                     | mattpocock/skills                                          | skills/productivity/handoff                         |
-| idea-refine                 | addyosmani/agent-skills                                    | skills/idea-refine                                  |
-| incremental-implementation  | addyosmani/agent-skills                                    | skills/incremental-implementation                   |
-| interview-me                | addyosmani/agent-skills                                    | skills/interview-me                                 |
-| planning-and-task-breakdown | addyosmani/agent-skills                                    | skills/planning-and-task-breakdown                  |
-| pr                          | mattpocock/skills                                          | skills/engineering/pr                               |
-| pr-bullets                  | local                                                      | none                                                |
-| auto                        | local                                                      | none                                                |
-| receiving-code-review       | obra/superpowers                                           | skills/receiving-code-review                        |
-| security-and-hardening      | addyosmani/agent-skills                                    | skills/security-and-hardening                       |
-| technical-writing           | cursor/plugins                                             | harness/pstack/claude-code/skills/technical-writing |
-| unslop                      | cursor/plugins                                             | harness/pstack/claude-code/skills/unslop            |
-| wait-what                   | mattpocock/skills                                          | skills/productivity/wait-what                       |
+| Skill                       | Repo                                                       | Upstream path                                               |
+| --------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------- |
+| code-review-and-quality     | addyosmani/agent-skills                                    | skills/code-review-and-quality                              |
+| code-simplification         | addyosmani/agent-skills                                    | skills/code-simplification                                  |
+| comment-sicko               | local (pstack agents/comment-sicko.md from cursor/plugins) | none                                                        |
+| documentation-and-adrs      | addyosmani/agent-skills                                    | skills/documentation-and-adrs                               |
+| deslop                      | cursor/plugins                                             | cursor-team-kit/skills/deslop                               |
+| grill-me                    | local (grilling from mattpocock/skills)                    | none                                                        |
+| handoff                     | mattpocock/skills                                          | skills/productivity/handoff                                 |
+| idea-refine                 | addyosmani/agent-skills                                    | skills/idea-refine                                          |
+| incremental-implementation  | addyosmani/agent-skills                                    | skills/incremental-implementation                           |
+| interview-me                | addyosmani/agent-skills                                    | skills/interview-me                                         |
+| planning-and-task-breakdown | addyosmani/agent-skills                                    | skills/planning-and-task-breakdown                          |
+| pr                          | mattpocock/skills                                          | skills/engineering/pr                                       |
+| pr-bullets                  | local                                                      | none                                                        |
+| auto                        | local                                                      | none                                                        |
+| receiving-code-review       | obra/superpowers                                           | skills/receiving-code-review                                |
+| security-and-hardening      | addyosmani/agent-skills                                    | skills/security-and-hardening                               |
+| technical-writing           | cursor/plugins                                             | harness/pstack/claude-code/skills/technical-writing         |
+| typescript-best-practices   | cursor/plugins                                             | harness/pstack/claude-code/skills/typescript-best-practices |
+| unslop                      | cursor/plugins                                             | harness/pstack/claude-code/skills/unslop                    |
+| wait-what                   | mattpocock/skills                                          | skills/productivity/wait-what                               |
 
 ## Install
 

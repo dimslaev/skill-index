@@ -5,6 +5,7 @@ PLAN        P1  interview-me                    addy         one question at a t
             P4  planning-and-task-breakdown     addy         break the spec into ordered tasks
 
 BUILD       B1  incremental-implementation      addy         build in thin, verified slices
+            B2  typescript-best-practices       cursor       type rules for reading and editing .ts and .tsx
 
 AUTO        A1  auto                            local        auto mode: plan to build in one go.
 
