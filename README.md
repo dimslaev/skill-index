@@ -9,6 +9,7 @@ My agent skills, picked from several skill stacks and trimmed to plain folders. 
 - `index.txt`: the table `/index` shows.
 - `claude-mod/skills-index/`: a Claude Code mod that adds `/index` and prints `index.txt` without a model call.
 - `opencode/commands/index.md`: the OpenCode `/index` command.
+- `freehand/commands/index.md`: the Freehand `/index` command, linked from `~/.freehand/commands/`.
 
 ## Sources
 
