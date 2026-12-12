@@ -12,6 +12,7 @@ CLEAN       C1  code-simplification             addy         simplify working co
             C2  deslop                          cursor       clean AI slop out of code
             C3  unslop                          cursor       clean AI slop out of prose
             C4  comment-sicko                   cursor       clean comments ruthlessly, flag code to reshape
+            C5  humanizer                       blader       rewrite AI-sounding prose so it reads like the writer
 
 REVIEW      R1  code-review-and-quality         addy         review code on five axes before merge
             R2  security-and-hardening          addy         check for common security holes

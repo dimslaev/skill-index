@@ -18,6 +18,7 @@ My agent skills, picked from several skill stacks and trimmed to plain folders. 
 | matt        | mattpocock/skills                        |
 | addy        | addyosmani/agent-skills                  |
 | cursor      | cursor/plugins (pstack, cursor-team-kit) |
+| blader      | blader/humanizer                         |
 
 Where each skill came from. `local` means the skill is rewritten here and has no upstream copy.
 
@@ -31,6 +32,7 @@ Where each skill came from. `local` means the skill is rewritten here and has no
 | grill-me                    | local (grilling from mattpocock/skills)                    | none                                                        |
 | handoff                     | mattpocock/skills                                          | skills/productivity/handoff                                 |
 | html-prototypes             | louisfb01/oreilly-skills                                   | skills/html-prototypes                                      |
+| humanizer                   | blader/humanizer                                           | SKILL.md                                                    |
 | idea-refine                 | addyosmani/agent-skills                                    | skills/idea-refine                                          |
 | incremental-implementation  | addyosmani/agent-skills                                    | skills/incremental-implementation                           |
 | interview-me                | addyosmani/agent-skills                                    | skills/interview-me                                         |
