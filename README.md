@@ -29,6 +29,7 @@ Where each skill came from. `local` means the skill is rewritten here and has no
 | comment-sicko               | local (pstack agents/comment-sicko.md from cursor/plugins) | none                                                        |
 | documentation-and-adrs      | addyosmani/agent-skills                                    | skills/documentation-and-adrs                               |
 | deslop                      | cursor/plugins                                             | cursor-team-kit/skills/deslop                               |
+| essence                     | local                                                      | none                                                        |
 | grill-me                    | local (grilling from mattpocock/skills)                    | none                                                        |
 | handoff                     | mattpocock/skills                                          | skills/productivity/handoff                                 |
 | html-prototypes             | louisfb01/oreilly-skills                                   | skills/html-prototypes                                      |
@@ -37,7 +38,6 @@ Where each skill came from. `local` means the skill is rewritten here and has no
 | incremental-implementation  | addyosmani/agent-skills                                    | skills/incremental-implementation                           |
 | planning-and-task-breakdown | addyosmani/agent-skills                                    | skills/planning-and-task-breakdown                          |
 | pr                          | mattpocock/skills                                          | skills/engineering/pr                                       |
-| pr-bullets                  | local                                                      | none                                                        |
 | receiving-code-review       | obra/superpowers                                           | skills/receiving-code-review                                |
 | security-and-hardening      | addyosmani/agent-skills                                    | skills/security-and-hardening                               |
 | technical-writing           | cursor/plugins                                             | harness/pstack/claude-code/skills/technical-writing         |

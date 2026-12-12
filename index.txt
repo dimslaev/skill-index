@@ -18,7 +18,7 @@ REVIEW      R1  code-review-and-quality         addy         review code on five
 
 WRITE       W1  documentation-and-adrs          addy         record decisions as ADRs, keep docs current
             W2  pr                              matt         short PR body: visual summary, evidence, impact
-            W3  pr-bullets                      local        PR body as 5-10 word bullets against the parent
+            W3  essence                         local        the essence of any context
             W4  technical-writing               cursor       doc structure and sentence rules
 
 MISC        M1  handoff                         matt         write the session down for a fresh one
