@@ -1,6 +1,6 @@
 ---
 name: idea-refine
-description: Refines raw ideas into sharp, actionable concepts through structured divergent and convergent thinking. Use when an idea is still vague, or when you want to expand options before converging on one. Triggers on "ideate" or "refine this idea". Not for unclear intent (use interview-me), or edge cases of a chosen shape (use grill-me).
+description: Refines raw ideas into sharp, actionable concepts through structured divergent and convergent thinking. Use when an idea is still vague, or when you want to expand options before converging on one. Triggers on "ideate" or "refine this idea".
 ---
 
 # Idea Refine
@@ -15,7 +15,6 @@ Refines raw ideas into sharp, actionable concepts worth building through structu
 - Use when you need to stress-test assumptions before committing to a direction
 - Use when you want to expand options before converging on one
 - Trigger phrases: "Help me refine this idea", "Ideate on [concept]", "Stress-test my plan"
-- Not for: a user who is unsure what they want at all (use `interview-me`), or a direction already chosen whose edge cases need settling (use `grill-me`)
 
 ## How It Works
 
@@ -29,7 +28,7 @@ This skill is primarily an interactive dialogue. Invoke it with an idea, and the
 
 ## Output
 
-The final output is a markdown one-pager saved as the `## Shape` section of `docs/plan/[topic].md` (after user confirmation), containing:
+The final output is a markdown one-pager saved to `docs/ideas/[idea-name].md` (after user confirmation), containing:
 - Problem Statement
 - Recommended Direction
 - Key Assumptions
@@ -137,7 +136,7 @@ Produce a concrete artifact — a markdown one-pager that moves work forward:
 
 **The "Not Doing" list is arguably the most valuable part.** Focus is about saying no to good ideas. Make the trade-offs explicit.
 
-Ask the user if they'd like to save this as the `## Shape` section of `docs/plan/[topic].md`, reusing the topic slug if the file exists. Only save if they confirm.
+Ask the user if they'd like to save this to `docs/ideas/[idea-name].md`. Only save if they confirm.
 
 ### Anti-patterns to Avoid
 

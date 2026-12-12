@@ -1,6 +1,6 @@
 ---
 name: incremental-implementation
-description: Delivers changes incrementally in thin, verifiable slices. Use when implementing any feature or change that touches more than one file, or when picking up the next task from a plan. Use when rolling a change out behind a feature flag, when you're about to write a large amount of code at once, or when a task feels too big to land in one step. Not for breaking a spec into tasks (use planning-and-task-breakdown).
+description: Delivers changes incrementally in thin, verifiable slices. Use when implementing any feature or change that touches more than one file, or when picking up the next task from a plan. Use when rolling a change out behind a feature flag, when you're about to write a large amount of code at once, or when a task feels too big to land in one step.
 ---
 
 # Incremental Implementation
@@ -38,7 +38,7 @@ For each slice:
 1. **Implement** the smallest complete piece of functionality
 2. **Test** — run the test suite (or write a test if none exists)
 3. **Verify** — confirm the slice works as expected (tests pass, build succeeds, manual check)
-4. **Commit** -- save your progress with a descriptive message, and tick the task (`- [x]`) in the `## Tasks` section of `docs/plan/[topic].md` if one exists
+4. **Commit** -- save your progress with a descriptive message
 5. **Move to the next slice** — carry forward, don't restart
 
 ## Slicing Strategies
@@ -185,7 +185,7 @@ Each increment should be independently revertable:
 When directing an agent to implement incrementally:
 
 ```
-"Let's implement Task 3 from the Tasks section of docs/plan/[topic].md.
+"Let's implement Task 3 from the plan.
 
 Start with just the database schema change and the API endpoint.
 Don't touch the UI yet — we'll do that in the next increment.
@@ -195,14 +195,6 @@ verify nothing is broken."
 ```
 
 Be explicit about what's in scope and what's NOT in scope for each increment.
-
-When asked to run a plan unattended (opencode), don't implement it yourself. Run this from the repo root, report its output, and stop:
-
-```sh
-~/.agents/skills/auto/run.sh <topic>
-```
-
-It does each task of the current phase in its own session, forked from one shared prep, and stops at the next checkpoint.
 
 ## Increment Checklist
 
