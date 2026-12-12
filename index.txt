@@ -6,6 +6,7 @@ PLAN        P1  interview-me                    addy         one question at a t
 
 BUILD       B1  incremental-implementation      addy         build in thin, verified slices
             B2  typescript-best-practices       cursor       type rules for reading and editing .ts and .tsx
+            B3  html-prototypes                 louis        a quick self-contained HTML page instead of a long answer
 
 CLEAN       C1  code-simplification             addy         simplify working code without changing behavior
             C2  deslop                          cursor       clean AI slop out of code

@@ -30,6 +30,7 @@ Where each skill came from. `local` means the skill is rewritten here and has no
 | deslop                      | cursor/plugins                                             | cursor-team-kit/skills/deslop                               |
 | grill-me                    | local (grilling from mattpocock/skills)                    | none                                                        |
 | handoff                     | mattpocock/skills                                          | skills/productivity/handoff                                 |
+| html-prototypes             | louisfb01/oreilly-skills                                   | skills/html-prototypes                                      |
 | idea-refine                 | addyosmani/agent-skills                                    | skills/idea-refine                                          |
 | incremental-implementation  | addyosmani/agent-skills                                    | skills/incremental-implementation                           |
 | interview-me                | addyosmani/agent-skills                                    | skills/interview-me                                         |
