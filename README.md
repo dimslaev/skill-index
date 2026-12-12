@@ -17,6 +17,7 @@ CLEAN       C1  code-simplification             addy         simplify working co
             C2  deslop                          cursor       clean AI slop out of code
             C3  comment-sicko                   cursor       clean comments ruthlessly, flag code to reshape
             C4  humanizer                       blader       rewrite AI-sounding prose so it reads like the writer
+            C5  essence                         local        the essence of any context
 
 REVIEW      R1  code-review-and-quality         addy         review code on five axes before merge
             R2  security-and-hardening          addy         check for common security holes
@@ -25,8 +26,7 @@ REVIEW      R1  code-review-and-quality         addy         review code on five
 
 WRITE       W1  documentation-and-adrs          addy         record decisions as ADRs, keep docs current
             W2  pr                              matt         short PR body: visual summary, evidence, impact
-            W3  essence                         local        the essence of any context
-            W4  technical-writing               cursor       doc structure and sentence rules
+            W3  technical-writing               cursor       doc structure and sentence rules
 
 MISC        M1  handoff                         matt         write the session down for a fresh one
             M2  wait-what                       matt         ask the agent to repeat in simple language
