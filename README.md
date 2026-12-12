@@ -35,7 +35,6 @@ Where each skill came from. `local` means the skill is rewritten here and has no
 | humanizer                   | blader/humanizer                                           | SKILL.md                                                    |
 | idea-refine                 | addyosmani/agent-skills                                    | skills/idea-refine                                          |
 | incremental-implementation  | addyosmani/agent-skills                                    | skills/incremental-implementation                           |
-| interview-me                | addyosmani/agent-skills                                    | skills/interview-me                                         |
 | planning-and-task-breakdown | addyosmani/agent-skills                                    | skills/planning-and-task-breakdown                          |
 | pr                          | mattpocock/skills                                          | skills/engineering/pr                                       |
 | pr-bullets                  | local                                                      | none                                                        |

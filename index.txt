@@ -1,8 +1,7 @@
 --------
-PLAN        P1  interview-me                    addy         one question at a time until it knows what you want
-            P2  idea-refine                     addy         widen an idea into options, then pick one
-            P3  grill-me                        matt         settle edge cases, then write the spec
-            P4  planning-and-task-breakdown     addy         break the spec into ordered tasks
+PLAN        P1  idea-refine                     addy         widen an idea into options, then pick one
+            P2  grill-me                        matt         question a plan until you both agree on it
+            P3  planning-and-task-breakdown     addy         break the spec into ordered tasks
 
 BUILD       B1  incremental-implementation      addy         build in thin, verified slices
             B2  typescript-best-practices       cursor       type rules for reading and editing .ts and .tsx
