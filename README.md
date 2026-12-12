@@ -34,53 +34,14 @@ MISC        M1  handoff                         matt         write the session d
 
 ## Install
 
-Clone the repo anywhere, then run every block below from its root:
+Clone the repo and link the shared folders, since a code tells the agent to read `~/.agents/skills/<skill>/SKILL.md`:
 
 ```sh
 git clone https://github.com/dimslaev/skills-index.git && cd skills-index
-```
-
-Every harness needs the shared links first, since a code tells the agent to read `~/.agents/skills/<skill>/SKILL.md`:
-
-```sh
 mkdir -p ~/.agents
 ln -sfn "$PWD/skills" ~/.agents/skills
 ln -sfn "$PWD/references" ~/.agents/references
 ln -sfn "$PWD/index.txt" ~/.agents/skills-index.txt
 ```
 
-**Claude Code.** Link each skill and print the path of the `/index` mod:
-
-```sh
-mkdir -p ~/.claude/skills
-for s in "$PWD"/skills/*/; do ln -sfn "$s" ~/.claude/skills/"$(basename "$s")"; done
-echo "$PWD/harness/claude-code/skills-index"
-```
-
-Then put that path in the `env` block of `~/.claude/settings.json`:
-
-```json
-"CLAUDE_CODE_PLUGIN_DIRS": "<printed path>"
-```
-
-**OpenCode.** It reads `~/.agents/skills/` already. Add `/index`, and stop it listing the Claude Code copies twice:
-
-```sh
-mkdir -p ~/.config/opencode/commands
-ln -sfn "$PWD/harness/opencode/commands/index.md" ~/.config/opencode/commands/index.md
-grep -q OPENCODE_DISABLE_CLAUDE_CODE_SKILLS ~/.zshrc || echo 'export OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1' >> ~/.zshrc
-```
-
-**Freehand.** Link each skill and `/index`:
-
-```sh
-mkdir -p ~/.freehand/skills ~/.freehand/commands
-for s in "$PWD"/skills/*/; do ln -sfn "$s" ~/.freehand/skills/"$(basename "$s")"; done
-ln -sfn "$PWD/harness/freehand/commands/index.md" ~/.freehand/commands/index.md
-```
-
-Rerun the loops after adding a skill. After removing one, clear the dead links:
-
-```sh
-find -L ~/.claude/skills ~/.freehand/skills -maxdepth 1 -type l -delete
-```
+Then follow the README for your harness, from the repo root: [Claude Code](harness/claude-code/README.md), [OpenCode](harness/opencode/README.md), [Freehand](harness/freehand/README.md).
