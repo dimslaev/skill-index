@@ -43,7 +43,6 @@ Where each skill came from. `local` means the skill is rewritten here and has no
 | security-and-hardening      | addyosmani/agent-skills                                    | skills/security-and-hardening                               |
 | technical-writing           | cursor/plugins                                             | harness/pstack/claude-code/skills/technical-writing         |
 | typescript-best-practices   | cursor/plugins                                             | harness/pstack/claude-code/skills/typescript-best-practices |
-| unslop                      | cursor/plugins                                             | harness/pstack/claude-code/skills/unslop                    |
 | wait-what                   | mattpocock/skills                                          | skills/productivity/wait-what                               |
 
 ## Install
