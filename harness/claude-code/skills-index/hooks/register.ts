@@ -1,7 +1,5 @@
 import type { Register } from 'claude-code'
 
-const INDEX = '/Users/dimitar/.agents/skills-index.txt'
-
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'index', description: 'Show all skills with codes like P1' })
@@ -9,7 +7,7 @@ export const register: Register = on => {
   })
 
   on('command.run', { command: 'index' }, async $ => {
-    const text = await $.fs.read(INDEX)
+    const text = await $.fs.read(`${await $.env.get('HOME')}/.agents/skills-index.txt`)
     return { text, context: [text] }
   })
 }

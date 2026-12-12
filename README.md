@@ -1,91 +1,85 @@
 # skills
 
-My agent skills, picked from several skill stacks and trimmed to plain folders. Claude Code and OpenCode both read them. `/index` shows them grouped by development stage, each with a short code to run it.
+Curated list of agent skills picked from other repos, trimmed to plain folders with no dependencies or cross-references.
 
-## Layout
+The `/index` command shows the list in your terminal:
 
-- `skills/`: one folder per skill, each with a `SKILL.md`.
-- `references/`: shared checklists from addyosmani/agent-skills. His skills link them as `../../references/`.
-- `index.txt`: the table `/index` shows.
-- `claude-mod/skills-index/`: a Claude Code mod that adds `/index` and prints `index.txt` without a model call.
-- `opencode/commands/index.md`: the OpenCode `/index` command.
-- `freehand/commands/index.md`: the Freehand `/index` command, linked from `~/.freehand/commands/`.
+```
+PLAN        P1  idea-refine                     addy         widen an idea into options, then pick one
+            P2  grill-me                        matt         question a plan until you both agree on it
+            P3  planning-and-task-breakdown     addy         break the spec into ordered tasks
 
-## Sources
+BUILD       B1  incremental-implementation      addy         build in thin, verified slices
+            B2  typescript-best-practices       cursor       type rules for reading and editing .ts and .tsx
+            B3  html-prototypes                 louis        a quick self-contained HTML page instead of a long answer
 
-| Author      | Repo                                     |
-| ----------- | ---------------------------------------- |
-| superpowers | obra/superpowers                         |
-| matt        | mattpocock/skills                        |
-| addy        | addyosmani/agent-skills                  |
-| cursor      | cursor/plugins (pstack, cursor-team-kit) |
-| blader      | blader/humanizer                         |
+CLEAN       C1  code-simplification             addy         simplify working code without changing behavior
+            C2  deslop                          cursor       clean AI slop out of code
+            C3  comment-sicko                   cursor       clean comments ruthlessly, flag code to reshape
+            C4  humanizer                       blader       rewrite AI-sounding prose so it reads like the writer
 
-Where each skill came from. `local` means the skill is rewritten here and has no upstream copy.
+REVIEW      R1  code-review-and-quality         addy         review code on five axes before merge
+            R2  security-and-hardening          addy         check for common security holes
+            R3  receiving-code-review           superpowers  check review feedback before applying it
 
-| Skill                       | Repo                                                       | Upstream path                                               |
-| --------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------- |
-| code-review-and-quality     | addyosmani/agent-skills                                    | skills/code-review-and-quality                              |
-| code-simplification         | addyosmani/agent-skills                                    | skills/code-simplification                                  |
-| comment-sicko               | local (pstack agents/comment-sicko.md from cursor/plugins) | none                                                        |
-| documentation-and-adrs      | addyosmani/agent-skills                                    | skills/documentation-and-adrs                               |
-| deslop                      | cursor/plugins                                             | cursor-team-kit/skills/deslop                               |
-| essence                     | local                                                      | none                                                        |
-| grill-me                    | local (grilling from mattpocock/skills)                    | none                                                        |
-| handoff                     | mattpocock/skills                                          | skills/productivity/handoff                                 |
-| html-prototypes             | louisfb01/oreilly-skills                                   | skills/html-prototypes                                      |
-| humanizer                   | blader/humanizer                                           | SKILL.md                                                    |
-| idea-refine                 | addyosmani/agent-skills                                    | skills/idea-refine                                          |
-| incremental-implementation  | addyosmani/agent-skills                                    | skills/incremental-implementation                           |
-| planning-and-task-breakdown | addyosmani/agent-skills                                    | skills/planning-and-task-breakdown                          |
-| pr                          | mattpocock/skills                                          | skills/engineering/pr                                       |
-| receiving-code-review       | obra/superpowers                                           | skills/receiving-code-review                                |
-| security-and-hardening      | addyosmani/agent-skills                                    | skills/security-and-hardening                               |
-| technical-writing           | cursor/plugins                                             | harness/pstack/claude-code/skills/technical-writing         |
-| typescript-best-practices   | cursor/plugins                                             | harness/pstack/claude-code/skills/typescript-best-practices |
-| wait-what                   | mattpocock/skills                                          | skills/productivity/wait-what                               |
+WRITE       W1  documentation-and-adrs          addy         record decisions as ADRs, keep docs current
+            W2  pr                              matt         short PR body: visual summary, evidence, impact
+            W3  essence                         local        the essence of any context
+            W4  technical-writing               cursor       doc structure and sentence rules
+
+MISC        M1  handoff                         matt         write the session down for a fresh one
+            M2  wait-what                       matt         ask the agent to repeat in simple language
+```
 
 ## Install
 
-The agents read skills from these paths:
-
-- OpenCode: `~/.agents/skills/`
-- Claude Code: `~/.claude/skills/`, which can't point at a folder of skills as a whole, so each skill gets its own link.
+Clone the repo anywhere, then run every block below from its root:
 
 ```sh
-ln -sfn ~/workspace/skills/skills ~/.agents/skills
-ln -sfn ~/workspace/skills/references ~/.agents/references
-ln -sfn ~/workspace/skills/index.txt ~/.agents/skills-index.txt
-for s in ~/workspace/skills/skills/*/; do ln -sfn "$s" ~/.claude/skills/"$(basename "$s")"; done
+git clone https://github.com/dimslaev/skills-index.git && cd skills-index
 ```
 
-Run the loop again after adding a skill. After removing one, clear the dead links:
+Every harness needs the shared links first, since a code tells the agent to read `~/.agents/skills/<skill>/SKILL.md`:
 
 ```sh
-find -L ~/.claude/skills -maxdepth 1 -type l -delete
+mkdir -p ~/.agents
+ln -sfn "$PWD/skills" ~/.agents/skills
+ln -sfn "$PWD/references" ~/.agents/references
+ln -sfn "$PWD/index.txt" ~/.agents/skills-index.txt
 ```
 
-OpenCode also scans `~/.claude/skills/`. To keep it from listing every skill twice, add this to `~/.zshrc`:
+**Claude Code.** Link each skill and print the path of the `/index` mod:
 
 ```sh
-export OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1
+mkdir -p ~/.claude/skills
+for s in "$PWD"/skills/*/; do ln -sfn "$s" ~/.claude/skills/"$(basename "$s")"; done
+echo "$PWD/harness/claude-code/skills-index"
 ```
 
-### `/index`
-
-Claude Code: add the mod folder to the `env` block of `~/.claude/settings.json`.
+Then put that path in the `env` block of `~/.claude/settings.json`:
 
 ```json
-"CLAUDE_CODE_PLUGIN_DIRS": "~/workspace/skills/claude-mod/skills-index"
+"CLAUDE_CODE_PLUGIN_DIRS": "<printed path>"
 ```
 
-OpenCode:
+**OpenCode.** It reads `~/.agents/skills/` already. Add `/index`, and stop it listing the Claude Code copies twice:
 
 ```sh
 mkdir -p ~/.config/opencode/commands
-ln -sfn ~/workspace/skills/opencode/commands/index.md ~/.config/opencode/commands/index.md
+ln -sfn "$PWD/harness/opencode/commands/index.md" ~/.config/opencode/commands/index.md
+grep -q OPENCODE_DISABLE_CLAUDE_CODE_SKILLS ~/.zshrc || echo 'export OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1' >> ~/.zshrc
 ```
 
-## Use
+**Freehand.** Link each skill and `/index`:
 
-Inside a claude or Opencode session, write command `/index`.
+```sh
+mkdir -p ~/.freehand/skills ~/.freehand/commands
+for s in "$PWD"/skills/*/; do ln -sfn "$s" ~/.freehand/skills/"$(basename "$s")"; done
+ln -sfn "$PWD/harness/freehand/commands/index.md" ~/.freehand/commands/index.md
+```
+
+Rerun the loops after adding a skill. After removing one, clear the dead links:
+
+```sh
+find -L ~/.claude/skills ~/.freehand/skills -maxdepth 1 -type l -delete
+```
