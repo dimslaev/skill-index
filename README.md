@@ -21,6 +21,7 @@ CLEAN       C1  code-simplification             addy         simplify working co
 REVIEW      R1  code-review-and-quality         addy         review code on five axes before merge
             R2  security-and-hardening          addy         check for common security holes
             R3  receiving-code-review           superpowers  check review feedback before applying it
+            R4  improve-codebase-architecture   matt         find shallow modules worth deepening, as an HTML report
 
 WRITE       W1  documentation-and-adrs          addy         record decisions as ADRs, keep docs current
             W2  pr                              matt         short PR body: visual summary, evidence, impact
