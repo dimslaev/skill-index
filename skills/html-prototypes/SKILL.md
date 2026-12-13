@@ -18,9 +18,8 @@ When you update this skill from those pages, read the pages themselves, not a to
 
 ## Load first
 
-1. `FEEDBACK.md` in this folder: the user's past corrections.
-2. An earlier page the user approved, if one exists. Start from its look and structure (rule 14).
-3. The host's own instructions (Hosts, below). They win over this file.
+1. An earlier page the user approved, if one exists. Start from its look and structure (rule 14).
+2. The host's own instructions (Hosts, below). They win over this file.
 
 ## When a page beats Markdown
 
@@ -132,4 +131,4 @@ Chat hosts run pages in a sandbox that often cannot load data or images from oth
 
 ## Feedback log
 
-After each run, add an entry to `FEEDBACK.md`. When the same correction shows up twice, or the user states it as a rule, move it into this file and mark the entry as promoted.
+Read `FEEDBACK.md` in this folder only when the user corrects a page. Add an entry, including what the final version did. When the same correction shows up twice, or the user states it as a rule, move it into this file and mark the entry as promoted.
