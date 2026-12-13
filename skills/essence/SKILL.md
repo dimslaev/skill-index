@@ -3,8 +3,6 @@ name: essence
 description: Boils any context down to its essence. Use for "essence", "tldr", "summarize", "one-line description", "blurb", or "what's the point of".
 ---
 
-Read `FEEDBACK.md` in this folder first: the user's past corrections.
-
 Take the context the user names. With none, use the last substantial thing in the conversation.
 
 Extract the essence, the most important part that a human can understand in an instant.
@@ -30,4 +28,4 @@ Extract the essence, the most important part that a human can understand in an i
 
 ## Feedback log
 
-When the user corrects an essence, add an entry to `FEEDBACK.md`, including the line they accepted. When the same correction shows up twice, or the user states it as a rule, move it into this file and mark the entry as promoted.
+Read `FEEDBACK.md` in this folder only when the user corrects an essence. Add an entry, including the line they accepted. When the same correction shows up twice, or the user states it as a rule, move it into this file and mark the entry as promoted.
