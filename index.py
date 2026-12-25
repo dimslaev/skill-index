@@ -242,13 +242,17 @@ def show_scan(results, warnings):
 
 # --- personal/, a Git repo of its own ----------------------------------------
 
+def hide_password(text):
+    return re.sub(r"//[^/@\s]*@", "//", text)
+
+
 def git(*args, cwd=None, check=True):
     """Run Git without hooks, prompts or signing. Returns its output."""
     options = ["-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", "-c", "advice.detachedHead=false"]
     done = subprocess.run(["git", *options, *args], cwd=cwd or PERSONAL, capture_output=True, text=True,
                           errors="replace", stdin=subprocess.DEVNULL, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
     if check and done.returncode:
-        raise Stop(f"git {' '.join(args[:3])} failed:\n{(done.stderr or done.stdout).strip()}")
+        raise Stop(hide_password(f"git {' '.join(args[:3])} failed:\n{(done.stderr or done.stdout).strip()}"))
     return done.stdout.strip()
 
 
@@ -260,7 +264,17 @@ def commit(message, *paths):
     who = [] if git("config", "user.email", check=False) else [
         "-c", "user.name=skill-index", "-c", "user.email=skill-index@localhost"]
     git(*who, "commit", "-q", "-m", message)
+    if backup_address():
+        try:
+            git("push", "-q", "origin", "HEAD:main")
+        except Stop as problem:
+            print(f"! Saved here, but not backed up: {problem}")
     return True
+
+
+def backup_address():
+    """Where the backup is, without any password in the address."""
+    return hide_password(git("remote", "get-url", "origin", check=False))
 
 
 def commit_hand_edits(command):
@@ -400,7 +414,72 @@ def allow_reading(yes):
         file.write_text(json.dumps(settings, indent=2, ensure_ascii=False) + "\n")
 
 
+BACKUP = "my-skill-index"
+
+
+def have_gh():
+    return bool(shutil.which("gh")) and subprocess.run(
+        ["gh", "auth", "status"], stdin=subprocess.DEVNULL, capture_output=True).returncode == 0
+
+
+def cmd_backup(args):
+    load()
+    if backup_address():
+        git("push", "-q", "origin", "HEAD:main")
+        print(f"Backed up to {backup_address()}. Every change is pushed there.")
+        return
+    if args.address:
+        git("remote", "add", "origin", args.address)
+        try:
+            git("push", "-q", "-u", "origin", "HEAD:main")
+        except Stop:
+            git("remote", "remove", "origin")
+            raise
+    elif not have_gh():
+        print(f"GitHub's gh tool is not installed or not signed in. To back up by hand:\n"
+              f"1. Create an empty private repo called {BACKUP} at https://github.com/new\n"
+              f"2. Run: python3 '{Path(__file__).resolve()}' backup https://github.com/YOU/{BACKUP}.git")
+        return
+    elif not args.yes:
+        print(f"This creates a private GitHub repo called {BACKUP} with your list of skills, notes, trusted repos and "
+              "own skills, and pushes every change to it. If the user says yes, run backup --yes.")
+        return
+    else:
+        done = subprocess.run(["gh", "repo", "create", BACKUP, "--private", "--source", str(PERSONAL), "--remote",
+                               "origin", "--push"], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        if done.returncode:
+            git("remote", "remove", "origin", check=False)
+            raise Stop(f"The backup was not set up:\n{done.stderr.strip()}\nIf {BACKUP} already exists on GitHub, "
+                       "run backup with its address, or restore from it.")
+    print(f"Backed up to {backup_address()}. Every change is pushed there from now on.")
+
+
+def restore(address):
+    """Get personal/ back from a backup. Never replaces choices made on this computer."""
+    if (PERSONAL / ".git").exists() and (backup_address() or last_change()):
+        raise Stop(f"{PERSONAL} already has your choices in it. Move that folder away first to restore a backup.")
+    with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+        copy = Path(tmp) / "personal"
+        if address:
+            git("clone", "-q", "--", address, str(copy), cwd=ROOT)
+        elif have_gh():
+            done = subprocess.run(["gh", "repo", "clone", BACKUP, str(copy), "--", "-q"], stdin=subprocess.DEVNULL,
+                                  capture_output=True, text=True)
+            if done.returncode:
+                raise Stop(f"Could not get {BACKUP} from GitHub:\n{done.stderr.strip()}")
+        else:
+            raise Stop("GitHub's gh tool is not installed or not signed in. Run it with your backup's address:\n"
+                       f"  ./install.sh --restore https://github.com/YOU/{BACKUP}.git")
+        if not (copy / "catalog.md").exists():
+            raise Stop("That repo is not a skill-index backup: it has no catalog.md.")
+        shutil.rmtree(PERSONAL, ignore_errors=True)
+        copy.rename(PERSONAL)
+    print(f"Restored your choices from {backup_address()}")
+
+
 def cmd_install(args):
+    if args.restore is not None:
+        restore(args.restore)
     create_personal()
     link_skill(args.yes)
     add_paragraph(args.yes)
@@ -675,6 +754,7 @@ def cmd_list(args):
             flag = f" (flagged: {skill.flag})" if skill.flag else ""
             notes = " (has notes)" if (PERSONAL / "notes" / f"{skill.name}.md").exists() else ""
             print(f"  [{'x' if skill.on else ' '}] {skill.name}: {text}{flag}{notes}")
+    print(f"\nBackup: {backup_address() or 'not backed up'}")
 
 
 def cmd_on(args):
@@ -868,7 +948,12 @@ def main(argv=None):
             (["repo"], {}), (["text"], {"nargs": "+"}))
     command("scan", cmd_scan, "scan the skills in a local folder", (["folder"], {}))
     command("install", cmd_install, "set everything up, safe to run again",
-            (["--yes"], {"action": "store_true", "help": "answer yes to every question"}))
+            (["--yes"], {"action": "store_true", "help": "answer yes to every question"}),
+            (["--restore"], {"nargs": "?", "const": "", "metavar": "ADDRESS",
+                             "help": f"first get your choices back from your backup, {BACKUP} on GitHub by default"}))
+    command("backup", cmd_backup, "back up your choices to a private GitHub repo",
+            (["address"], {"nargs": "?", "help": "an empty private repo you made yourself"}),
+            (["--yes"], {"action": "store_true", "help": "the user said yes to creating the repo"}))
     args = parser.parse_args(argv)
     try:
         if args.changes:

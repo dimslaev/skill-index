@@ -40,7 +40,7 @@ Built in `dimslaev/skills-index`, replacing everything there. The old project is
   - Done when: the repo and its catalog section are gone and its notes remain.
 - [x] **12. Update.** "I can see what changed", "I can keep the old version."
   - Done when: `update` shows the diff and a new scan first, and saying no changes nothing.
-- [ ] **13. Backup and restore.** "Back up by saying yes once", "get everything back on a new computer."
+- [x] **13. Backup and restore.** "Back up by saying yes once", "get everything back on a new computer."
   - Done when: each change is pushed automatically and a restore gives the same skills and notes. Tested against a local Git repo, since the cloud must not create repos in your account.
 - [ ] **Checkpoint:** tests include a fake malicious skill, a bundled `node_modules` and a repo with its own `.claude/` settings.
 - [ ] **14. README and final check.** Go through `PRODUCT.md` line by line, link each to its test, and open the draft PR.
@@ -68,6 +68,8 @@ The rules are in `.claude/skills/run-plan/SKILL.md`.
 - Added skills show the author's own description, marked as such, until your agent writes one with `index.py describe`.
 - Updating is two steps, show and `--accept COMMIT`, so an agent can show the changes and wait for a yes. Without a scanner nothing can be updated.
 - An update turns off a skill that is now flagged, even if you approved an older version of it.
+- `install.sh` never creates the backup, not even with `--yes`. You say yes to `index.py backup` once.
+- Restore is `./install.sh --restore`. It refuses to replace choices already made on that computer.
 - `templates/` folders are skipped, like `harness/`.
 
 ## What only you can do

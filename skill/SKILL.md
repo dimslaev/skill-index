@@ -60,6 +60,8 @@ Run these when the user asks. Unless the table says to edit a file, they are the
 | write their own skill | write `<project>/personal/mine/NAME/SKILL.md` with `name` and `description` on top, then `python3 <project>/index.py save`. It is on right away. Give it search words: `index.py describe NAME "what it does, when to use it. [word, word]"` |
 | change or delete their own skill | edit or delete its folder, then `index.py save` |
 | add a repo | see "Add a repo" below |
+| back up their choices | `python3 <project>/index.py backup`, then follow what it prints. Ask before `--yes`: it creates a private GitHub repo |
+| get everything back on a new computer | clone the project there and run `./install.sh --restore` |
 | update their skills | see "Update" below |
 | remove a repo | `python3 <project>/index.py remove OWNER/REPO`. Their notes are kept |
 | take back the last change | `python3 <project>/index.py undo`, then say what was undone |
