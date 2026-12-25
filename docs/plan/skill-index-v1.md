@@ -20,7 +20,7 @@ Built in `dimslaev/skills-index`, replacing everything there. The old project is
 - [x] **6. The 15-prompt test.** Includes prompts that need no skill, name a skill that is off, or fit two skills.
   - Done when: `tests/prompts.md` and a runner for all four agents exist, and Claude Code gets at least 12 of 15. The other three aren't installed in the cloud: mark them "untested".
   - A prompt passes only if `skill-index` led to the expected result. Run in a temporary home with `CLAUDE_CODE_SYNC_PLUGINS` and `CLAUDE_CODE_SYNC_SKILLS` unset, and with the same read permission `install.sh` offers.
-- [ ] **Checkpoint:** a fresh install in a temporary home folder works and `./check.sh` passes. If Claude Code stays under 12 after 3 rounds of fixes, stop the whole run: nothing after this matters.
+- [x] **Checkpoint:** a fresh install in a temporary home folder works and `./check.sh` passes. If Claude Code stays under 12 after 3 rounds of fixes, stop the whole run: nothing after this matters.
 
 ## Phase 2: choose skills and make them mine
 
