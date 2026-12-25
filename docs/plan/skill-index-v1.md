@@ -11,19 +11,21 @@ Built in `dimslaev/skills-index`, replacing everything there. The old project is
 - [ ] **3. Default skills, scanned.** "I can start with a few good skills already turned on."
   - Sources: `addyosmani/agent-skills`, `mattpocock/skills`, `blader/humanizer`, `cursor/plugins`, `louisfb01/oreilly-skills`, `obra/superpowers`.
   - On: `deslop`, `humanizer`, `grill-me`, `code-review-and-quality`, `planning-and-task-breakdown`, `typescript-best-practices`.
-  - Done when: `catalog.default.md` has a section per repo with its exact commit, scan result, AI review and one line per skill. A repo with a serious finding is left out and reported, never approved.
+  - Also on, because the ones above need them: `grilling`, `type-system-discipline`, and anything else they turn out to need.
+  - Done when: `catalog.default.md` has a section per repo with its exact commit, scan result, AI review and one line per skill. Skills with a serious finding are left out and reported, never approved. The rest of their repo stays.
 - [ ] **4. Install.** "I can install it with one command, and all my agents get it."
-  - Done when: `./install.sh` creates `personal/`, fetches the default repos at the recorded commits, links the skill for all four agents and offers to add the instruction paragraph. Running it twice changes nothing. Tested in a temporary home folder.
+  - Done when: `./install.sh` creates `personal/`, fetches the default repos at the recorded commits, links the skill for all four agents and offers to add the instruction paragraph and Claude Code's read permission. Running it twice changes nothing. Tested in a temporary home folder.
 - [ ] **5. The search skill.** "My agent picks the right skill by itself", "I can see which skill it is using", "I can name a skill", "I get asked only when two skills conflict".
   - Done when: `skill/SKILL.md` covers all four, reads only the catalog, and finds the folder by following its own link.
 - [ ] **6. The 15-prompt test.** Includes prompts that need no skill, name a skill that is off, or fit two skills.
-  - Done when: `tests/prompts.md` and a runner for all four agents exist, and Claude Code gets at least 12 of 15.
+  - Done when: `tests/prompts.md` and a runner for all four agents exist, and Claude Code gets at least 12 of 15. The other three aren't installed in the cloud: mark them "untested".
+  - A prompt passes only if `skill-index` led to the expected result. Run in a temporary home with `CLAUDE_CODE_SYNC_PLUGINS` and `CLAUDE_CODE_SYNC_SKILLS` unset, and with the same read permission `install.sh` offers.
 - [ ] **Checkpoint:** a fresh install in a temporary home folder works and `./check.sh` passes. If Claude Code stays under 12 after 3 rounds of fixes, stop the whole run: nothing after this matters.
 
 ## Phase 2: choose skills and make them mine
 
 - [ ] **7. Show, turn on, turn off.** "I can say 'show my skills'", "I can turn a skill on or off by asking."
-  - Done when: `index.py list`, `on` and `off` work, and `on` refuses a skill whose current commit was not scanned.
+  - Done when: `index.py list`, `on` and `off` work, and `on` scans a skill whose current commit has no scan, refuses if it can't, turns on what the skill needs, and asks a person to approve a flagged skill.
 - [ ] **8. Notes and undo.** "With deslop, never touch tests", "I can keep my notes when the original updates", "I can undo my last change."
   - Done when: a note is read after its skill and wins, and `undo` reverts the last change in `personal/`.
 - [ ] **9. My own skills.** "I can write my own skill and use it in every agent."
@@ -33,7 +35,7 @@ Built in `dimslaev/skills-index`, replacing everything there. The old project is
 ## Phase 3: add and update safely
 
 - [ ] **10. Add a repo.** "I can add a whole repo by naming it", "only from authors I trust", "I make the final call, never my agent."
-  - Done when: unknown authors are refused before any download, and findings show before the list of skills. A serious finding or missing scanner needs the repo name typed in a real terminal, so an agent can't answer it.
+  - Done when: unknown authors are refused before any download, with the line to add to `authors.md`. Findings show before the list of skills, and flagged skills stay off. A missing scanner needs the repo name typed in a terminal. A test shows piped input is refused.
 - [ ] **11. Remove a repo.** "I can remove a repo I no longer want."
   - Done when: the repo and its catalog section are gone and its notes remain.
 - [ ] **12. Update.** "I can see what changed", "I can keep the old version."
@@ -60,7 +62,7 @@ None yet.
 
 ## Risks
 
-- **The cloud may not be able to clone other people's repos.** Its GitHub access is limited to attached repos, and the docs don't clearly say whether public clones work. I'd test this first with a 5-minute cloud session. If they fail, we attach the six repos to the task.
-- **SkillSpector may not install in the cloud, or may flag good skills.** Task 3 finds out early. If it can't run, task 3 is blocked and nothing ships as scanned.
-- **Claude Code may not be able to start itself for the prompt test inside a cloud session.** Then task 6 is blocked and you run it here before Phase 2.
+A warm-up session on 2026-12-25 confirmed that the cloud can clone the six repos, add submodules, run SkillSpector and run `claude -p`. Not tested: pushing the branch and opening the PR.
+
+- **The scanner gives false alarms.** 15 skill folders across the six repos score HIGH or CRITICAL. The six chosen skills don't. Flagging skills instead of repos keeps the rest usable.
 - **Cloud scheduled tasks are a research preview** and use your plan's limits.
