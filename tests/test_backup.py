@@ -14,7 +14,7 @@ class Backup(ProjectCase):
 
     def setUp(self):
         super().setUp()
-        self.install()
+        self.installed()
         self.start = run("git", "rev-parse", "main", cwd=self.remotes / PUBLIC, env=self.env).stdout
 
     def remotes_now(self):

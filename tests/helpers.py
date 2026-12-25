@@ -25,15 +25,18 @@ class TempCase(unittest.TestCase):
     """A temporary folder, with the fake scanner first on PATH."""
 
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.tmp = Path(tmp.name).resolve()
+        self.tmp = self.folder()
         self.bin = self.tmp / "bin"
         self.bin.mkdir()
         (self.bin / "skillspector").symlink_to(ROOT / "tests/fake_skillspector.py")
         old = os.environ["PATH"]
         os.environ["PATH"] = f"{self.bin}:{old}"
         self.addCleanup(os.environ.__setitem__, "PATH", old)
+
+    def folder(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        return Path(tmp.name).resolve()
 
 
 def run(*command, cwd=None, env=None, check=True, stdin=subprocess.DEVNULL):
@@ -59,23 +62,53 @@ esac
 """
 
 
+SHARED = tempfile.TemporaryDirectory()  # deleted when the tests end
+
+
 class ProjectCase(TempCase):
-    """A clone of the public project and a home folder, with local repos standing in for GitHub."""
+    """A clone of the public project and a home folder, with local repos standing in for GitHub.
+    Built once, then copied for each test. Always to the same path, because the setup has full paths in it."""
+
+    def folder(self):
+        world = Path(SHARED.name).resolve() / "world"
+        world.mkdir()
+        self.addCleanup(shutil.rmtree, world)
+        return world
+
+    def once(self, name, build):
+        """Build a state of the whole folder the first time, and copy it after that."""
+        kept = self.tmp.with_name(name)
+        if kept.exists():
+            shutil.rmtree(self.tmp)
+            shutil.copytree(kept, self.tmp, symlinks=True)
+        else:
+            build()
+            shutil.copytree(self.tmp, kept, symlinks=True)
+
+    def installed(self):
+        """Start from a finished install. Only as the first step of a test: it replaces the whole folder."""
+        self.once("installed", self.install)
 
     def setUp(self):
         super().setUp()
         self.home, self.remotes, self.project = self.tmp / "home", self.tmp / "remotes", self.tmp / "project"
-        self.home.mkdir()
         self.personal = self.project / "personal"
         self.gh = self.tmp / "gh"
-        self.gh.mkdir()
-        write(self.bin / "gh", FAKE_GH).chmod(0o755)
         settings = {f"url.{self.remotes}/.insteadOf": "https://github.com/",
                     "user.name": "Test", "user.email": "test@example.com", "init.defaultBranch": "main"}
         self.env = {"HOME": str(self.home), "PATH": os.environ["PATH"], "GIT_CONFIG_NOSYSTEM": "1",
+                    # Apple's Python keeps compiled files in the home folder, so each new home would start slowly
+                    "PYTHONPYCACHEPREFIX": str(self.tmp.with_name("pycache")),
                     "GH": str(self.gh), "REMOTES": str(self.remotes), "GIT_CONFIG_COUNT": str(len(settings))}
         for i, (key, value) in enumerate(settings.items()):
             self.env.update({f"GIT_CONFIG_KEY_{i}": key, f"GIT_CONFIG_VALUE_{i}": value})
+        self.once("fresh", self.build)
+        self.addCleanup(self.assert_nothing_public)
+
+    def build(self):
+        self.home.mkdir()
+        self.gh.mkdir()
+        write(self.bin / "gh", FAKE_GH).chmod(0o755)
         good = self.remote("good/tools", {"tidy": "Tidy up.", "plan": "Make a plan. Use the **ask** skill.", "ask": "Ask."})
         words = self.remote("fine/words", {"prose": "Fix prose."})
         files = {name: (ROOT / name).read_text() for name in ("index.py", "install.sh", ".gitignore", "skill/SKILL.md", "hooks/pre-push")}
@@ -97,7 +130,6 @@ AI review: fine.
 - [ ] prose: fix prose. [writing] → repos/fine/words/skills/prose/SKILL.md
 """})
         self.clone(PUBLIC)
-        self.addCleanup(self.assert_nothing_public)
 
     def publish(self, files):
         """Commit a new version of the public project, a bare repo like on GitHub."""

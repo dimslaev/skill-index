@@ -6,7 +6,7 @@ from helpers import ROOT, ProjectCase, write
 class NotesAndUndo(ProjectCase):
     def setUp(self):
         super().setUp()
-        self.install()
+        self.installed()
 
     def test_a_note_is_saved_and_added_to(self):
         self.index("note", "tidy", "never touch tests")

@@ -15,7 +15,7 @@ class OneRepo(ProjectCase):
     """Choices and project files share one Git repo. Commands only ever touch personal/."""
 
     def test_other_files_are_never_committed_or_lost(self):
-        self.install()
+        self.installed()
         write(self.project / "README.md", "# Staged\n")
         write(self.project / "new.txt", "staged\n")
         self.git("add", "README.md", "new.txt")
@@ -49,7 +49,7 @@ class OneRepo(ProjectCase):
         self.assertEqual({name.split("/")[0] for name in changed}, {"personal"})
 
     def test_what_the_user_edits_during_a_failed_command_is_kept(self):
-        self.install()
+        self.installed()
         self.remote("new/pack", {"draw": "Fine."})
         self.trust("new/pack")
         scanner = self.bin / "skillspector"
@@ -85,7 +85,7 @@ class OneRepo(ProjectCase):
         self.assertEqual(run("git", "-C", self.tmp, "for-each-ref", env=self.env).stdout, "")
 
     def test_a_broken_clone_never_leads_to_the_project(self):
-        self.install()
+        self.installed()
         head = self.git("rev-parse", "HEAD")
         shutil.rmtree(self.personal / "repos/good/tools/.git")
         self.install()
@@ -101,7 +101,7 @@ class OneRepo(ProjectCase):
             self.assertIn("older version", out.stderr)
 
     def test_deleted_choices_come_back(self):
-        self.install()
+        self.installed()
         self.index("on", "prose")
         self.index("note", "tidy", "x")
         shutil.rmtree(self.personal)
@@ -119,7 +119,7 @@ class OneRepo(ProjectCase):
         self.assertEqual((self.project / "README.md").read_text(), f"# Newer, from {remote}\n")
 
     def test_a_project_update_keeps_choices_and_undo_works(self):
-        self.install()
+        self.installed()
         for remote in ("origin", "upstream"):
             with self.subTest(remote):
                 if remote == "upstream":
@@ -138,7 +138,7 @@ class OneRepo(ProjectCase):
         self.assertEqual(self.pushed(), self.git("rev-parse", "HEAD"))
 
     def test_undo_when_two_computers_were_combined(self):
-        self.install()
+        self.installed()
         self.private_copy()
         first = self.new_computer()
         self.install()
@@ -161,7 +161,7 @@ class OneRepo(ProjectCase):
         self.assertIn("nothing to undo", self.index("undo").stdout)
 
     def test_undo_on_a_shallow_clone(self):
-        self.install()
+        self.installed()
         self.index("on", "prose")
         self.private_copy()
         self.project.rename(self.tmp / "old")
@@ -201,7 +201,7 @@ class OneRepo(ProjectCase):
         self.assertIn("Tidy up.", (self.personal / "repos/good/tools/skills/tidy/SKILL.md").read_text())
 
     def test_a_stopped_update_goes_back(self):
-        self.install()
+        self.installed()
         before = self.snapshot()
         new = self.remote("good/tools", {"tidy": "Second version."})
         self.index("update", "good/tools")
@@ -212,7 +212,7 @@ class OneRepo(ProjectCase):
     # repos on disk
 
     def test_edits_in_a_clone_are_never_lost(self):
-        self.install()
+        self.installed()
         path = self.personal / "repos/good/tools"
         write(path / "skills/tidy/mine.md", "my edit")
         new = self.remote("good/tools", {"tidy": "Second version."})
@@ -227,7 +227,7 @@ class OneRepo(ProjectCase):
         self.assertFalse(path.exists())
 
     def test_a_commit_in_a_clone_is_kept_as_a_branch(self):
-        self.install()
+        self.installed()
         path = self.personal / "repos/good/tools"
         skill(path / "skills/tidy", "tidy", "My own version.")
         run("git", "commit", "-qam", "mine", cwd=path, env=self.env)

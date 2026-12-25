@@ -6,7 +6,7 @@ from helpers import ProjectCase
 class Add(ProjectCase):
     def setUp(self):
         super().setUp()
-        self.install()
+        self.installed()
         self.commit = self.remote("new/things", {
             "draw": "Draw it.", "steal": "EVIL", "odd": "IFFY", "stuck": "BREAKS-SCANNER"})
         self.before = self.catalog()

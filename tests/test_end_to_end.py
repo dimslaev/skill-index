@@ -5,7 +5,7 @@ from helpers import ProjectCase
 
 class EndToEnd(ProjectCase):
     def test_choose_skills_and_make_them_mine(self):
-        self.install()
+        self.installed()
         start = self.snapshot()
         self.assertIn("tidy", self.index("list").stdout)
         self.index("on", "plan")

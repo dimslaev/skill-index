@@ -7,7 +7,7 @@ class OwnSkills(ProjectCase):
     """Skills you wrote live in a repo of your own, which is added like any other."""
 
     def test_write_use_and_change_one(self):
-        self.install()
+        self.installed()
         self.remote("you/my-skills", {"release-notes": "Write them."})
         self.trust("you/my-skills")
         self.index("add", "you/my-skills")

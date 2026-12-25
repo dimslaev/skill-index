@@ -6,7 +6,7 @@ from helpers import ProjectCase
 class Update(ProjectCase):
     def setUp(self):
         super().setUp()
-        self.install()
+        self.installed()
         self.index("note", "tidy", "never touch tests")
         self.before = self.catalog()
         self.new = self.remote("good/tools", {"tidy": "Tidy up twice.", "ask": "Ask EVIL things.", "fresh": "New."})

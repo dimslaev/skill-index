@@ -5,7 +5,7 @@ from helpers import ProjectCase, write
 
 class Remove(ProjectCase):
     def test_repo_and_section_go_and_notes_stay(self):
-        self.install()
+        self.installed()
         before = self.catalog()
         self.index("note", "tidy", "never touch tests")
         self.assertIn("Removed good/tools", self.index("remove", "good/tools").stdout)
@@ -23,7 +23,7 @@ class Remove(ProjectCase):
         self.assertTrue((self.personal / "repos/good/tools/skills/tidy/SKILL.md").exists())
 
     def test_adding_it_again_gets_the_newest_version(self):
-        self.install()
+        self.installed()
         self.index("remove", "good/tools")
         new = self.remote("good/tools", {"tidy": "Newer."})
         self.index("add", "good/tools")
@@ -31,7 +31,7 @@ class Remove(ProjectCase):
         self.assertIn("Newer.", (self.personal / "repos/good/tools/skills/tidy/SKILL.md").read_text())
 
     def test_undo_brings_back_a_clone_with_edits(self):
-        self.install()
+        self.installed()
         edit = write(self.personal / "repos/good/tools/skills/tidy/mine.md", "my edit")
         self.index("remove", "good/tools")
         self.assertFalse(edit.exists())
@@ -44,7 +44,7 @@ class Remove(ProjectCase):
         self.assertIn("were changed", self.index("on", "ask", check=False).stderr)
 
     def test_unknown_repo(self):
-        self.install()
+        self.installed()
         self.assertIn("You have: good/tools, fine/words", self.index("remove", "no/such", check=False).stderr)
 
 

@@ -33,7 +33,7 @@ class Failures(ProjectCase):
         self.assertIn("Tidy up.", self.tidy().read_text())
 
     def test_install_corrects_a_version_that_is_not_the_scanned_one(self):
-        self.install()
+        self.installed()
         self.remote("good/tools", {"tidy": "Newer, not scanned."})
         repo = self.tidy().parents[2]
         run("git", "fetch", "-q", self.remotes / "good/tools", "HEAD", cwd=repo, env=self.env)
@@ -42,7 +42,7 @@ class Failures(ProjectCase):
         self.assertIn("Tidy up.", self.tidy().read_text())
 
     def test_a_failed_download_never_leaves_an_unscanned_version(self):
-        self.install()
+        self.installed()
         self.remote("good/tools", {"tidy": "Newer, not scanned."})
         repo = self.tidy().parents[2]
         run("git", "fetch", "-q", self.remotes / "good/tools", "HEAD", cwd=repo, env=self.env)
@@ -61,7 +61,7 @@ class Failures(ProjectCase):
         self.assertTrue((self.personal / "repos/fine/words/skills/prose/SKILL.md").exists())
 
     def test_a_repo_that_is_not_trusted_is_never_downloaded(self):
-        self.install()
+        self.installed()
         self.index("remove", "fine/words")
         shutil.rmtree(self.personal / "repos/.removed")
         write(self.personal / "authors.md", "- github.com/good\n")
@@ -71,7 +71,7 @@ class Failures(ProjectCase):
     # a failed command changes nothing
 
     def test_a_failed_commit_leaves_no_change(self):
-        self.install()
+        self.installed()
         before = self.snapshot()
         repair = self.break_git('*" commit -q "*')
         for command in (("on", "prose"), ("note", "tidy", "x"), ("remove", "good/tools")):
@@ -87,7 +87,7 @@ class Failures(ProjectCase):
         self.assertEqual(self.git("log", "-1", "--format=%s"), "edited by hand")
 
     def test_a_catalog_that_cannot_be_read_is_not_committed(self):
-        self.install()
+        self.installed()
         good = self.catalog()
         write(self.personal / "catalog.md", good.replace("- [x] tidy", "- [y] tidy"))
         self.assertIn("not in the right format", self.index("on", "prose", check=False).stderr)
@@ -97,14 +97,14 @@ class Failures(ProjectCase):
         self.index("on", "prose")
 
     def test_a_lock_stops_a_command_before_it_starts(self):
-        self.install()
+        self.installed()
         before = self.snapshot()
         write(self.project / ".git/index.lock", "")
         self.assertIn("index.lock", self.index("on", "prose", check=False).stderr)
         self.assertEqual(self.snapshot(), before)
 
     def test_an_undo_that_fails_changes_nothing(self):
-        self.install()
+        self.installed()
         self.private_copy()
         new = self.remote("good/tools", {"tidy": "Second version."})
         self.index("update", "good/tools")
@@ -134,7 +134,7 @@ class Failures(ProjectCase):
         self.assertIn("+Something else entirely.", out)
 
     def test_a_failed_scan_is_tried_again(self):
-        self.install()
+        self.installed()
         new = self.remote("good/tools", {"tidy": "Second version."})
         scanner = self.bin / "skillspector"
         real = os.readlink(scanner)
@@ -149,7 +149,7 @@ class Failures(ProjectCase):
         self.assertNotIn("(flagged", self.catalog())
 
     def test_a_repo_that_is_no_longer_trusted_is_not_updated(self):
-        self.install()
+        self.installed()
         new = self.remote("good/tools", {"tidy": "Second version."})
         self.index("update", "good/tools")
         write(self.personal / "authors.md", "- github.com/fine\n")
@@ -160,7 +160,7 @@ class Failures(ProjectCase):
         self.assertIn("fine/words is up to date", out)
 
     def test_check_goes_on_after_a_repo_that_is_gone(self):
-        self.install()
+        self.installed()
         (self.remotes / "good").rename(self.tmp / "gone")
         out = self.index("update", "--check", check=False)
         self.assertIn("fine/words is up to date", out.stdout)
@@ -169,7 +169,7 @@ class Failures(ProjectCase):
     # turning on
 
     def test_a_scan_turns_off_what_it_flags(self):
-        self.install()
+        self.installed()
         self.add_unscanned("new/pack", {"draw": "Fine.", "steal": "EVIL"})
         write(self.personal / "catalog.md", self.catalog().replace("- [ ] steal", "- [x] steal"))
         self.assertIn("steal is flagged CRITICAL in this version, so it is off", self.index("on", "draw").stdout)
@@ -177,7 +177,7 @@ class Failures(ProjectCase):
         self.assertFalse(self.is_on("steal"))
 
     def test_a_failure_after_a_scan_keeps_only_the_scan(self):
-        self.install()
+        self.installed()
         self.add_unscanned("new/pack", {"draw": "Fine.", "steal": "EVIL"})
         self.break_git('*" -m on: "*')
         self.assertEqual(self.index("on", "draw", check=False).returncode, 1)
@@ -186,7 +186,7 @@ class Failures(ProjectCase):
         self.assertEqual(self.git("status", "--porcelain"), "")
 
     def test_undo_never_turns_on_a_flagged_skill(self):
-        self.install()
+        self.installed()
         old = self.remote("new/pack", {"steal": "EVIL", "draw": "Fine."})
         self.trust("new/pack")
         self.index("add", "new/pack")
@@ -222,7 +222,7 @@ class Failures(ProjectCase):
         self.assertNotIn("new/pack", self.catalog())
 
     def test_junk_is_ignored_and_real_changes_are_named(self):
-        self.install()
+        self.installed()
         write(self.tidy().parent / ".DS_Store", "x")
         write(self.tidy().parent / "__pycache__/a.pyc", "x")
         self.index("on", "ask")
@@ -230,7 +230,7 @@ class Failures(ProjectCase):
         self.assertIn("skills/tidy/extra.md", self.index("on", "plan", check=False).stderr)
 
     def test_needs_when_two_repos_share_a_name(self):
-        self.install()
+        self.installed()
         self.remote("other/pack", {"ask": "Ask.", "deep": "Use ask."})
         self.trust("other/pack")
         self.index("add", "other/pack")
@@ -244,7 +244,7 @@ class Failures(ProjectCase):
     # odd repos
 
     def test_folder_names_cannot_break_the_catalog_or_the_screen(self):
-        self.install()
+        self.installed()
         for mark in ("\u2028", "\u2029", "\x85", "\x1b[2K"):
             self.assertEqual(index.find_skills(skill(self.tmp / f"odd/x{mark}y", "odd").parents[1]), {}, repr(mark))
             shutil.rmtree(self.tmp / "odd")
@@ -259,7 +259,7 @@ class Failures(ProjectCase):
         self.index("list")
 
     def test_a_repo_cannot_run_code_through_a_forged_section(self):
-        self.install()
+        self.installed()
         proof = self.tmp / "ran"
         self.remote("odd/pack", {"ok": "Fine."}, {
             "a\u2028## odd/pack/bare\u2028z/SKILL.md": "---\nname: aaa\n---\n",
@@ -272,7 +272,7 @@ class Failures(ProjectCase):
         self.assertFalse(proof.exists())
 
     def test_links_that_go_in_circles(self):
-        self.install()
+        self.installed()
         self.remote("loop/pack", {"ok": "Fine."})
         (self.remotes / "loop/pack/a").symlink_to("b")
         (self.remotes / "loop/pack/b").symlink_to("a")
@@ -283,7 +283,7 @@ class Failures(ProjectCase):
     # backup
 
     def test_a_second_computer_can_be_combined(self):
-        self.install()
+        self.installed()
         self.private_copy()
         other = self.tmp / "other"
         run("git", "clone", "-q", "https://github.com/me/my-skill-index", other, env=self.env)
@@ -302,7 +302,7 @@ class Failures(ProjectCase):
     # found by the second review
 
     def test_a_high_finding_is_never_called_minor(self):
-        self.install()
+        self.installed()
         self.remote("new/pack", {"quiet": "SNEAKY", "odd": "IFFY"})
         self.trust("new/pack")
         out = self.index("add", "new/pack").stdout
@@ -314,7 +314,7 @@ class Failures(ProjectCase):
         self.assertNotIn("The scan found", self.index("on", "odd").stdout)
 
     def test_only_one_command_changes_things_at_a_time(self):
-        self.install()
+        self.installed()
         self.remote("new/pack", {"slow": "x"})
         self.trust("new/pack")
         scanner = self.bin / "skillspector"
@@ -339,7 +339,7 @@ class Failures(ProjectCase):
         self.assertIn("## new/pack", self.catalog())
 
     def test_finder_files_are_not_changes(self):
-        self.install()
+        self.installed()
         for place in ("", "repos", "repos/good", "repos/good/tools", "notes", "repos/x"):
             write(self.personal / place / ".DS_Store", "x")
         write(self.personal / "__pycache__/x.pyc", "x")
@@ -365,7 +365,7 @@ class Failures(ProjectCase):
         self.assertIn("+A harmful line.", run("sh", "-c", command, env=self.env).stdout)
 
     def test_a_conflict_between_two_computers_can_be_solved(self):
-        self.install()
+        self.installed()
         for repo in ("one/pack", "two/pack"):
             self.remote(repo, {repo[:3]: "x"})
             self.trust(repo)
@@ -401,7 +401,7 @@ class Failures(ProjectCase):
         self.assertNotIn("last changes", self.index("list").stdout)
 
     def test_git_in_the_middle_of_something_else(self):
-        self.install()
+        self.installed()
         self.index("on", "prose")
         (self.project / ".git/rebase-merge").mkdir()
         self.assertIn("in the middle of something", self.index("off", "prose", check=False).stderr)

@@ -12,7 +12,7 @@ SKILL = (ROOT / "skill/SKILL.md").read_text()
 
 class SearchSkill(ProjectCase):
     def test_its_link_leads_to_the_catalog(self):
-        self.install()
+        self.installed()
         for folder in (".claude/skills", ".agents/skills", ".freehand/skills"):
             real = subprocess.run(["readlink", "-f", self.home / folder / "skill-index"],
                                   capture_output=True, text=True).stdout.strip()
@@ -20,7 +20,7 @@ class SearchSkill(ProjectCase):
         self.assertTrue((self.project / "personal/catalog.md").exists())
 
     def test_its_commands_find_the_right_lines(self):
-        self.install()
+        self.installed()
         commands = re.findall(r"grep -E [^\n`]*catalog\.md", SKILL)
         self.assertGreaterEqual(len(commands), 2)
         listing, named = commands[0], next(c for c in commands if "NAME" in c)
