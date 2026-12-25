@@ -177,7 +177,6 @@ const pages = {
       ['architecture.md', 'The parts, and the rules between them'],
       ['glossary.md', 'What words such as "flagged" mean here'],
       ['plan/decisions.md', 'What was settled before building'],
-      ['plan/skill-index-v1.md', 'The 14 build tasks. Still describes the old layout'],
     ]) +
     files(
       'docs/adr/',
@@ -206,7 +205,6 @@ const pages = {
     ]) +
     files('Other', '', [
       ['check.sh', 'Runs all the tests'],
-      ['.claude/skills/<wbr>run-plan/SKILL.md', "Told the agent how to build version 1. You don't need it"],
     ]),
 };
 
