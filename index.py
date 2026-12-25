@@ -719,6 +719,12 @@ def cmd_install(args):
         print(f"\nYour changes are not pushed to {origin}. If it is private, run: {SCRIPT} backup")
     elif not backup_address() and offer("Push every change to your private copy?", [origin], args.yes):
         start_backup(False)
+    if not args.yes and sys.stdin.isatty() and sys.stdout.isatty():
+        try:
+            cmd_choose(args)
+        except Stop as problem:  # everything else is set up, so finish
+            put_back()
+            print(f"! {safe(str(problem), chr(10) + chr(9))}\nTo choose again, run: {SCRIPT} choose")
     print('\nReady. Start a new agent session and say "show my skills".')
     if missing:
         raise Stop(f"\nCould not download {', '.join(missing)}, so those skills can't be used yet. Run install.sh again "
@@ -1006,11 +1012,17 @@ def cmd_list(args):
 
 def cmd_on(args):
     head, sections = load()
-    wanted = with_needs(sections, [pick(sections, name) for name in args.skills])
-    turning = [(sec, sk) for sec, sk in wanted if not sk.on]
-    if not turning:
+    picked = [pick(sections, name) for name in args.skills]
+    if all(skill.on for _, skill in with_needs(sections, picked)):
         print("Already on.")
         return
+    switch(head, sections, picked, [])
+
+
+def switch(head, sections, picked, gone):
+    """Turn the picked skills on, with what they need, and the gone ones off, in one commit."""
+    wanted = with_needs(sections, picked)
+    turning = [(sec, sk) for sec, sk in wanted if not sk.on]
     for section in {id(sec): sec for sec, _ in turning}.values():
         place(section.repo, section.commit)
         changed = changed_files(REPOS / section.repo)
@@ -1032,10 +1044,15 @@ def cmd_on(args):
         if section.info and skill.name in section.info[0].partition(BELOW)[2].split(", "):
             print(f"! The scan found something HIGH or CRITICAL in {skill.name}, but did not flag it. To see it, run:\n"
                   f"  {SCRIPT} scan '{(PERSONAL / skill.path).parent}'")
+    for skill in gone:
+        skill.on = False
+    warn_needed(sections, gone)
     save(head, sections)
-    names = ", ".join(sk.name for _, sk in turning)
-    commit(f"on: {names}")
-    print(f"On: {names}")
+    done = [f"{word}: {', '.join(names)}" for word, names in
+            (("on", [sk.name for _, sk in turning]), ("off", [sk.name for sk in gone])) if names]
+    commit("; ".join(done))
+    for line in done:
+        print(line.capitalize())
 
 
 def cmd_off(args):
@@ -1052,6 +1069,95 @@ def cmd_off(args):
     names = ", ".join(s.name for s in turning)
     commit(f"off: {names}")
     print(f"Off: {names}")
+
+
+def checklist(screen, sections):
+    """Let a person tick skills on the whole screen. Returns the ids of the ticked ones, or None if they cancel."""
+    import curses
+    curses.raw()  # Ctrl-C comes in as a key
+    try:
+        curses.curs_set(0)
+    except curses.error:
+        pass  # some terminals can't hide the cursor
+    skills = [s for section in sections for s in section.skills]
+    ticked, find, typing, at, top = {id(s) for s in skills if s.on}, "", False, 0, 0
+
+    def put_line(y, text, style=0):
+        try:
+            screen.addnstr(y, 0, text, max(0, width - 1), style)
+        except curses.error:
+            pass  # the window is too small for this line
+
+    while True:
+        rows = []
+        for section in sections:
+            shown = [s for s in section.skills if find.lower() in f"{section.repo} {s.name} {s.text}".lower()]
+            rows += [(section, None), *((section, s) for s in shown)] if shown else []
+        spots = [i for i, (_, skill) in enumerate(rows) if skill]
+        at = max(0, min(at, len(spots) - 1))
+        here = spots[at] if spots else 0
+        height, width = screen.getmaxyx()
+        room = max(1, height - 4)
+        top = max(0, min(top, here - 1), here - room + 1)  # keeps the repo name above its first skill in view
+        changes = sum((id(s) in ticked) != s.on for s in skills)
+
+        screen.erase()
+        put_line(0, f"Skills: {len(ticked)} of {len(skills)} on, {changes} changed", curses.A_BOLD)
+        for y, (section, skill) in enumerate(rows[top:top + room], 1):
+            if not skill:
+                on = sum(id(s) in ticked for s in section.skills)
+                put_line(y, f"{section.repo} ({on} of {len(section.skills)})", curses.A_BOLD)
+                continue
+            mark = "x" if id(skill) in ticked else " "
+            flag = f"(flagged: {skill.flag}) " if skill.flag else ""
+            text = re.sub(r" \[[^\[\]]*\]$", "", skill.text)
+            put_line(y, safe(f"  [{mark}] {skill.name}: {flag}{text}"), curses.A_REVERSE if skill is rows[here][1] else 0)
+        if not rows:
+            put_line(1, "  No skill matches.")
+        put_line(height - 2, f"Search: {find}{'_' if typing else ''}" if typing or find else "")
+        put_line(height - 1, "type to search   enter done   esc clear" if typing else
+                 "up/down move   space on/off   / search   enter save   q cancel", curses.A_DIM)
+
+        key = screen.get_wch()
+        if key == "\x03":
+            return None
+        if key in (curses.KEY_UP, curses.KEY_DOWN, curses.KEY_PPAGE, curses.KEY_NPAGE):
+            at += {curses.KEY_UP: -1, curses.KEY_DOWN: 1, curses.KEY_PPAGE: -room, curses.KEY_NPAGE: room}[key]
+        elif key == "\x1b":
+            find, typing = "", False
+        elif typing:
+            if key in ("\n", "\r", curses.KEY_ENTER):
+                typing = False
+            elif key in ("\x7f", "\b", curses.KEY_BACKSPACE):
+                find = find[:-1]
+            elif isinstance(key, str) and key.isprintable():
+                find, at = find + key, 0
+        elif key == "/":
+            typing = True
+        elif key == " " and spots:
+            ticked ^= {id(rows[here][1])}
+        elif key in ("\n", "\r", curses.KEY_ENTER):
+            return ticked
+        elif key == "q":
+            return None
+
+
+def cmd_choose(args):
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise Stop(f"The checklist needs a terminal. Ask the user to run this in their own:\n  {SCRIPT} choose")
+    import curses
+    head, sections = load()
+    curses.set_escdelay(25)
+    try:
+        ticked = curses.wrapper(checklist, sections)
+    except curses.error as error:
+        raise Stop(f"this terminal can't show the checklist ({error}). Use `on` and `off` instead.") from error
+    every = [(section, skill) for section in sections for skill in section.skills]
+    changed = [] if ticked is None else [(sec, sk) for sec, sk in every if (id(sk) in ticked) != sk.on]
+    if not changed:
+        print("Nothing was changed.")
+        return
+    switch(head, sections, [(sec, sk) for sec, sk in changed if not sk.on], [sk for _, sk in changed if sk.on])
 
 
 def cmd_note(args):
@@ -1184,6 +1290,7 @@ def main(argv=None):
     command("list", cmd_list, "show all skills by repo, and which are on")
     command("on", cmd_on, "turn skills on, with what they need", SKILLS)
     command("off", cmd_off, "turn skills off", SKILLS)
+    command("choose", cmd_choose, "tick skills on and off in a list")
     command("note", cmd_note, "remember a rule for a skill",
             (["skill"], {}), (["text"], {"nargs": "+", "help": "the rule, in the user's words"}))
     command("undo", cmd_undo, "undo the last change")

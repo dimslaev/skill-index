@@ -1,3 +1,8 @@
+import os
+import pty
+import subprocess
+import sys
+import threading
 import unittest
 
 from helpers import ProjectCase, skill, write
@@ -6,7 +11,7 @@ from helpers import ProjectCase, skill, write
 class Choose(ProjectCase):
     def setUp(self):
         super().setUp()
-        self.install()
+        self.installed()
 
     def test_list_shows_every_skill_by_repo(self):
         out = self.index("list").stdout
@@ -25,6 +30,71 @@ class Choose(ProjectCase):
         self.assertIn("On: plan, ask", self.index("on", "plan").stdout)
         self.assertTrue(self.is_on("ask"))
         self.assertIn("plan is on and needs ask", self.index("off", "ask").stdout)
+
+    def checklist(self, keys, command="choose"):
+        """Open the checklist in a terminal, and press keys once it is drawn. Approves no flagged skill."""
+        ours, theirs = pty.openpty()
+        self.addCleanup(os.close, ours)
+        process = subprocess.Popen([sys.executable, self.project / "index.py", command], stdin=theirs, stdout=theirs,
+                                   stderr=theirs, env={**self.env, "TERM": "xterm"})
+        timer = threading.Timer(20, process.kill)  # a checklist that waits forever fails here
+        timer.start()
+        self.addCleanup(timer.cancel)
+        os.close(theirs)
+        out, sent, refused = b"", False, False
+        while True:
+            try:
+                data = os.read(ours, 4096)
+            except OSError:  # how Linux says the other side closed
+                break
+            if not data:
+                break
+            out += data
+            if not sent and b"q cancel" in out:
+                os.write(ours, keys.encode())
+                sent = True
+            if not refused and b"to approve" in out:
+                os.write(ours, b"\n")
+                refused = True
+        self.assertEqual(process.wait(), 0, out)
+        return out.decode()
+
+    def test_checklist_saves_ons_and_offs_as_one_change(self):
+        before = self.catalog()
+        # the first match for "tidy code" is on, the one for "make a plan" is off and needs ask
+        out = self.checklist("/tidy code\n \x1b/make a plan\n \n")
+        self.assertIn("On: plan, ask", out)
+        self.assertIn("Off: tidy", out)
+        self.assertEqual([self.is_on(n) for n in ("ask", "plan", "tidy", "prose")], [True, True, False, False])
+        self.assertEqual(self.git("log", "-1", "--format=%s"), "on: plan, ask; off: tidy")
+        self.index("undo")
+        self.assertEqual(self.catalog(), before)
+
+    def test_checklist_can_be_cancelled(self):
+        before = self.catalog()
+        for keys in (" q", " \x03", "\n"):
+            self.assertIn("Nothing was changed", self.checklist(keys))
+        self.assertEqual(self.catalog(), before)
+
+    def test_install_ends_with_the_checklist(self):
+        out = self.checklist("/prose\n \n", "install")
+        self.assertIn("On: prose", out)
+        self.assertIn("Ready.", out)
+        self.assertTrue(self.is_on("prose"))
+
+    def test_install_finishes_when_a_flagged_skill_is_not_approved(self):
+        self.remote("new/pack", {"steal": "EVIL"})
+        self.trust("new/pack")
+        self.index("add", "new/pack")
+        before = self.catalog()
+        out = self.checklist("/steal\n \n", "install")
+        self.assertIn("Not approved", out)
+        self.assertIn("Ready.", out)
+        self.assertEqual(self.catalog(), before)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_checklist_needs_a_terminal(self):
+        self.assertIn("needs a terminal", self.index("choose", check=False).stderr)
 
     def test_unknown_and_ambiguous_names(self):
         self.assertIn("Did you mean: tidy", self.index("on", "tidyy", check=False).stderr)

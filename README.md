@@ -12,7 +12,7 @@ You need Git and Python 3.9 or newer.
 git clone https://github.com/dimslaev/skills-index.git && cd skills-index && ./install.sh
 ```
 
-It shows each change outside this folder and asks first. Then start a new agent session and work as usual, or say:
+It shows each change outside this folder and asks first, then opens a list where you tick the skills you want. Then start a new agent session and work as usual, or say:
 
 - "show my skills"
 - "turn on tdd"
