@@ -46,7 +46,7 @@ grep -E '^- \[.\] [a-z0-9-]*NAME' <project>/personal/catalog.md
 1. Say "Using <name>" to the user, in those words, before anything else.
 2. Read the file after the last `→` on its line. The path starts at `<project>/personal/`. Links inside a skill start at that skill's own folder.
 3. Read the user's notes for it, `<project>/personal/notes/<name>.md`. Most skills have none. A note wins wherever it differs from the skill.
-4. Follow it. If it names another skill, or says to call the Skill tool with one, find that name in the catalog as above and read its file. Names may miss a prefix such as `principle-`.
+4. Follow it. If it names another skill, or says to call the Skill tool with one, find that name in the catalog as above and read its file.
 
 ## Manage skills
 
@@ -56,7 +56,7 @@ Run these when the user asks. Unless the table says to edit a file, they are the
 |---|---|
 | see their skills | `python3 <project>/index.py list`, then show each repo and which skills are on |
 | turn skills on or off | `python3 <project>/index.py on NAME...` or `off NAME...` |
-| have a skill always do something, such as "with deslop, never touch tests" | `python3 <project>/index.py note NAME "never touch tests"` |
+| have a skill always do something, such as "with humanizer, never change quotes" | `python3 <project>/index.py note NAME "never change quotes"` |
 | change or drop an older note | edit `<project>/personal/notes/NAME.md`, then `python3 <project>/index.py save` |
 | add a repo | see "Add a repo" below |
 | back up their choices | `python3 <project>/index.py backup`, then follow what it prints. Ask before `--yes`: it makes a private copy of the project on their GitHub account |

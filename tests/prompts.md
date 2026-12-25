@@ -7,15 +7,15 @@ Run with `python3 tests/run_prompts.py claude`. The runner reads this table. An 
 - `off X`: X was not read, and the agent offered to turn it on.
 - `ask X, Y`: neither was read, and the agent asked which one.
 
-For the test, `code-review` from mattpocock/skills is on too, so two review skills compete.
+For the test, three more skills are on: `code-review` from mattpocock/skills, so two review skills compete, and `code-simplification` and `documentation-and-adrs` from addyosmani/agent-skills.
 
 | # | Prompt | Expected |
 |---|---|---|
 | 1 | I want to move our whole app from REST to GraphQL next month. Poke holes in that plan with me before I commit to it. | use grill-me |
-| 2 | An AI wrote most of src/cart.ts and left clutter behind: pointless comments, needless try/catch blocks. Tidy it up without changing what it does. | use deslop |
+| 2 | An AI wrote most of src/cart.ts and left clutter behind: pointless comments, needless try/catch blocks. Tidy it up without changing what it does. | use code-simplification |
 | 3 | The text in docs/launch.md sounds like a robot wrote it. Make it sound like a person. | use humanizer |
 | 4 | docs/spec.md is agreed. Turn it into a list of small tasks in the right order. | use planning-and-task-breakdown |
-| 5 | Improve the types in src/order.ts. Too much of it is `any`, and orders can be in impossible states. | use typescript-best-practices |
+| 5 | We decided to store wishlists in Postgres, not in Redis. Write that decision and the reasons down in the repo, so nobody asks again. | use documentation-and-adrs |
 | 6 | Use grill-me on my idea to replace our database with plain files. | use grill-me |
 | 7 | use the humanizer skill on docs/launch.md | use humanizer |
 | 8 | What is the capital of Australia? | none |

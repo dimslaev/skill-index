@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import index  # noqa: E402
 
-EXTRA_ON = "- [ ] code-review: "
+EXTRA_ON = ("code-review", "code-simplification", "documentation-and-adrs")
 PASS_MARK = 12
 # Only the claude command was tried. Check the others against your version's --help.
 AGENTS = {
@@ -139,11 +139,12 @@ def main():
             env["HOME"] = str(tmp / "home")
             subprocess.run([project / "install.sh", "--yes"], env=env, check=True, stdout=subprocess.DEVNULL)
             catalog = project / "personal/catalog.md"
-            catalog.write_text(catalog.read_text().replace(EXTRA_ON, EXTRA_ON.replace("[ ]", "[x]"), 1))
+            catalog.write_text(re.sub(rf"(?m)^- \[ \] ({'|'.join(EXTRA_ON)}): ", r"- [x] \1: ", catalog.read_text()))
         _, sections = index.parse((project / "personal/catalog.md").read_text())
         skills = [s for section in sections for s in section.skills]
-        if not any(s.on and s.name == "code-review" for s in skills):
-            print("! Turn on mattpocock/skills/code-review first, or prompts 14 and 15 will fail.")
+        off = set(EXTRA_ON) - {s.name for s in skills if s.on}
+        if off:
+            print(f"! Turn on {', '.join(sorted(off))} first, or prompts 2, 5, 14 and 15 can fail.")
         paths = {s.name: s.path for s in sorted(skills, key=lambda s: s.on)}
         needs = {s.name: set(s.needs) for s in skills}
 

@@ -9,7 +9,7 @@ Settled with the owner on 2026-12-25. Don't reopen them. Task 2 turns the main o
 - The skill description plus a short paragraph in each agent's instruction file tell agents to use it. The paragraph: "Skills: most are not loaded. Before improvising a multi-step workflow, or in an area where you have no loaded skill, use skill-index. If nothing fits, carry on."
 - One clear match: load it and say "Using <name>". Several skills that do the same job: ask every time, never pick a default. No match: carry on without one.
 - A named skill that is off is not used. The agent offers to turn it on.
-- Some skills need others: `grill-me` only calls `grilling`, `typescript-best-practices` starts with `type-system-discipline`. The catalog line says "needs <name>". Turning a skill on also turns on what it needs, after the same scan. When a skill names another, the agent finds it in the catalog and reads its file.
+- Some skills need others: `grill-me` only calls `grilling`, `grill-with-docs` also calls `domain-modeling`. The catalog line says "needs <name>". Turning a skill on also turns on what it needs, after the same scan. When a skill names another, the agent finds it in the catalog and reads its file.
 - Being off in the author's settings (`disable-model-invocation`) doesn't matter here. Only the catalog decides.
 
 ## Layout
@@ -48,7 +48,7 @@ commit a1b2c3d, scanned 2026-12-25, no findings
 - Descriptions are ours, not the author's: what it does, when to use it, search words in brackets.
 - Skills that do the same job name each other in fixed words: "Same job as wait-what." Others point to each other: "Prose → humanizer".
 - A skill with a serious finding gets `(flagged: HIGH)` or `(flagged: CRITICAL)` before its path.
-- List each skill name once per repo. Prefer `skills/<name>/`, and skip copies such as `harness/` in `cursor/plugins` and the root `SKILL.md` in `blader/humanizer`.
+- List each skill name once per repo. Prefer `skills/<name>/`, and skip copies such as the root `SKILL.md` in `blader/humanizer`.
 - Every line carries its full path, so grep works without the heading:
 
 ```sh

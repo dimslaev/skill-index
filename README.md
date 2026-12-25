@@ -2,7 +2,7 @@
 
 One skill that finds the right skill for the task, in Claude Code, OpenCode, Pi and Freehand.
 
-Agents load only `skill-index`. It reads a catalog with one line per skill, picks the one that fits and loads that file. Nine skills are on to start with, out of 199 from six repos.
+Agents load only `skill-index`. It reads a catalog with one line per skill, picks the one that fits and loads that file. Five skills are on to start with, out of 92 from four repos.
 
 ## Install
 
@@ -15,8 +15,8 @@ git clone https://github.com/dimslaev/skills-index.git && cd skills-index && ./i
 It shows each change outside this folder and asks first. Then start a new agent session and work as usual, or say:
 
 - "show my skills"
-- "turn on fix-ci"
-- "with deslop, never touch tests"
+- "turn on tdd"
+- "with humanizer, never change quotes"
 - "undo that"
 - "add the repo owner/name"
 - "update my skills"
@@ -61,12 +61,12 @@ git pull --no-rebase upstream main    # origin instead of upstream if you have n
 
 | Agent | 15-prompt test |
 |---|---|
-| Claude Code | 15 of 15. Prompts 14 and 15, asking which of two review skills to use, passed 10 of 10 times each |
+| Claude Code | 15 of 15. Prompts 14 and 15, asking which of two review skills to use, passed 6 of 6 times each |
 | OpenCode | untested |
 | Pi | untested |
 | Freehand | untested |
 
-An agent needs 12 of 15 to be supported. Test one that is signed in on your computer with `python3 tests/run_prompts.py opencode --installed`, after turning on `mattpocock/skills/code-review`. The prompts are in [tests/prompts.md](tests/prompts.md).
+An agent needs 12 of 15 to be supported. Test one that is signed in on your computer with `python3 tests/run_prompts.py opencode --installed`, after turning on `code-review`, `code-simplification` and `documentation-and-adrs`. The prompts are in [tests/prompts.md](tests/prompts.md).
 
 ## Every promise and its test
 
@@ -102,4 +102,4 @@ How it works: [the user flows in pictures](docs/flows.md), [architecture](docs/a
 
 ## Credits
 
-The skills belong to their authors: [addyosmani](https://github.com/addyosmani/agent-skills), [mattpocock](https://github.com/mattpocock/skills), [blader](https://github.com/blader/humanizer), [cursor](https://github.com/cursor/plugins), [louisfb01](https://github.com/louisfb01/oreilly-skills) and [obra](https://github.com/obra/superpowers). They are fetched from their own repos, with their licenses, and not copied here.
+The skills belong to their authors: [addyosmani](https://github.com/addyosmani/agent-skills), [mattpocock](https://github.com/mattpocock/skills), [blader](https://github.com/blader/humanizer) and [danicat](https://github.com/danicat/skills). They are fetched from their own repos, with their licenses, and not copied here.

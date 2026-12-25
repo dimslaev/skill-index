@@ -8,6 +8,7 @@ For any other author, your agent asks you first and adds a line here if you say 
 - github.com/blader
 - github.com/cloudflare
 - github.com/cursor
+- github.com/danicat
 - github.com/expo
 - github.com/getsentry
 - github.com/google-gemini

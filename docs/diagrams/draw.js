@@ -53,7 +53,7 @@ const pages = {
     head('Set up', 'One command for Claude Code, OpenCode, Pi and Freehand.') +
     card('You', 'Clone the project and run ./install.sh') +
     L +
-    card('index.py', 'Downloads 6 skill repos', 'At the versions that were already scanned.') +
+    card('index.py', 'Downloads 4 skill repos', 'At the versions that were already scanned.') +
     L +
     card('You', 'Say yes to each change', 'Only these are outside the project folder:') +
     fork(3) +
@@ -63,7 +63,7 @@ const pages = {
       ['Access', 'Lets Claude Code read the skills'],
     ]) +
     join(3, [0, 1, 2]) +
-    card('Your agent', 'Ready, with 9 skills on', 'From your next session.'),
+    card('Your agent', 'Ready, with 5 skills on', 'From your next session.'),
   '3-private-copy':
     head('Private copy', 'Optional. Your choices, safe on your own GitHub.') +
     card('You', '"Back up my skills"') +
@@ -119,11 +119,11 @@ const pages = {
     note("Don't like the new version?", 'Say "undo" to go back.'),
   '6-make-it-yours':
     head('Make it yours', 'Give any skill your own rules.') +
-    card('You', '"With deslop, never touch tests"') +
+    card('You', '"With humanizer, never change quotes"') +
     L +
     card('index.py', 'Saves it in your notes', 'Updates never touch them.') +
     L +
-    card('Your agent', 'Follows it every time it uses deslop', 'Your rule wins over the skill.') +
+    card('Your agent', 'Follows it every time it uses humanizer', 'Your rule wins over the skill.') +
     note('Changed your mind?', 'Say "undo that", or ask your agent to change the note.'),
   '7-where-things-live':
     head('Where things live', 'Your choices only go to your private copy.') +
@@ -131,7 +131,7 @@ const pages = {
     `<svg width="386" height="112" fill="none" stroke="#9aa1b2" stroke-width="2" font-family="Inter" font-size="14" font-weight="500"><path d="M60 4V106M54 99l6 7 6-7"/><path d="M325 108V6M319 13l6-7 6 7" stroke="#3b5bfd"/><g fill="#454b59" stroke="none"><text x="72" y="60">clone, pull</text><text x="313" y="52" text-anchor="end">every</text><text x="313" y="70" text-anchor="end">change</text></g><path d="M247 108C247 40 170 90 170 6" stroke="#d92d20" stroke-dasharray="5 5"/><circle cx="207" cy="61" r="12" fill="#fff" stroke="#d92d20"/><path d="M202 56l10 10M212 56l-10 10" stroke="#d92d20"/></svg>` +
     `<div class="box"><b>Your computer</b><div class="g" style="grid-template-columns:1fr 1fr"><div class="c"><b>Project files</b><p>skill/, index.py and the rest</p></div><div class="c k"><b>Your choices</b><p>Your list, notes and trusted authors</p></div></div><div class="c" style="margin-top:10px;padding:14px 13px;border-radius:14px"><b style="font-weight:600">Downloaded skills</b><p class="p" style="font-size:13.5px">In personal/repos/, which Git ignores</p></div></div>` +
     `<svg width="386" height="64" fill="none" stroke="#9aa1b2" stroke-width="2"><path d="M193 60V6M187 13l6-7 6 7"/><text x="206" y="38" fill="#454b59" stroke="none" font-family="Inter" font-size="14" font-weight="500">at the versions in your list</text></svg>` +
-    `<div class="c m"><div class="t">Skill repos on GitHub</div><p class="p">6 to start with</p></div>` +
+    `<div class="c m"><div class="t">Skill repos on GitHub</div><p class="p">4 to start with</p></div>` +
     note('Never public:', 'index.py refuses to push your choices to a public repo, and a Git hook guards the public project.') +
     note('One gap:', 'nothing stops you from pushing to a public fork by hand.'),
   '8-files-you-use':
@@ -142,8 +142,8 @@ const pages = {
       [
         ['skill/SKILL.md', 'The one skill your agents see. How to pick, ask, add and update'],
         ['index.py', 'Makes every change: on, off, add, update, notes, undo, backup'],
-        ['catalog.default.md', 'The list you start with: 199 skills from 6 repos, 9 on'],
-        ['authors.default.md', 'The 20 trusted authors you start with'],
+        ['catalog.default.md', 'The list you start with: 92 skills from 4 repos, 5 on'],
+        ['authors.default.md', 'The 21 trusted authors you start with'],
       ],
       'k',
     ) +

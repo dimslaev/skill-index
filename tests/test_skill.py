@@ -45,7 +45,10 @@ class Prompts(unittest.TestCase):
         for _, _, kind, skills in prompts:
             for name in skills:
                 self.assertIn(name, names)
-                self.assertFalse(kind == "use" and not names[name], name)
+                self.assertFalse(kind == "use" and not names[name] and name not in run_prompts.EXTRA_ON, name)
+                self.assertFalse(kind == "off" and (names[name] or name in run_prompts.EXTRA_ON), name)
+        used = {name for _, _, kind, skills in prompts if kind in ("use", "ask") for name in skills}
+        self.assertLessEqual({name for name in names if names[name]} - {"grilling"} | set(run_prompts.EXTRA_ON), used)
 
     def test_the_judge(self):
         paths = {"a": "repos/x/y/a/SKILL.md", "b": "repos/x/y/b/SKILL.md"}

@@ -6,8 +6,7 @@ from helpers import ROOT, TempCase, skill, write
 
 import index
 
-ON = {"deslop", "humanizer", "grill-me", "code-review-and-quality", "planning-and-task-breakdown",
-      "typescript-best-practices", "grilling", "principle-type-system-discipline", "principle-boundary-discipline"}
+ON = {"humanizer", "grill-me", "code-review-and-quality", "planning-and-task-breakdown", "grilling"}
 
 
 class Format(unittest.TestCase):
@@ -50,8 +49,7 @@ class Default(unittest.TestCase):
 
     def test_every_repo_has_its_facts(self):
         self.assertEqual({s.repo for s in self.sections}, {
-            "addyosmani/agent-skills", "mattpocock/skills", "blader/humanizer",
-            "cursor/plugins", "louisfb01/oreilly-skills", "obra/superpowers"})
+            "addyosmani/agent-skills", "mattpocock/skills", "blader/humanizer", "danicat/skills"})
         for section in self.sections:
             self.assertTrue(section.commit and section.scanned, section.repo)
             self.assertRegex("\n".join(section.info), r"(?m)^AI review: ")
@@ -79,7 +77,7 @@ class Default(unittest.TestCase):
     def test_unflagged_high_findings_are_named(self):
         named = [(section, name) for section in self.sections if index.BELOW in section.info[0]
                  for name in section.info[0].partition(index.BELOW)[2].split(", ")]
-        self.assertEqual(len(named), 28)
+        self.assertEqual(len(named), 20)
         for section, name in named:
             self.assertIn(name, [s.name for s in section.skills])
 
@@ -112,12 +110,12 @@ class Default(unittest.TestCase):
             for other in group:
                 self.assertEqual(groups.get(other), group, f"{me} and {other}")
         self.assertIn("addyosmani/agent-skills/code-review-and-quality", groups["mattpocock/skills/code-review"])
-        self.assertEqual(len(groups), 31)
+        self.assertEqual(len(groups), 12)
 
     def test_the_documented_search_works(self):
-        out = subprocess.run("grep -E '^- \\[x\\]' catalog.default.md | grep -iE 'slop|clean'", shell=True,
+        out = subprocess.run("grep -E '^- \\[x\\]' catalog.default.md | grep -iE 'ai tells|tone'", shell=True,
                              cwd=ROOT, capture_output=True, text=True).stdout
-        self.assertIn("] deslop:", out)
+        self.assertIn("] humanizer:", out)
 
 
 class Reading(TempCase):
