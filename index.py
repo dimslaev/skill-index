@@ -3,6 +3,7 @@
 import argparse
 import concurrent.futures
 import datetime
+import difflib
 import json
 import os
 import re
@@ -244,6 +245,13 @@ def commit(message, *paths):
     return True
 
 
+def commit_hand_edits():
+    """Keep what the user edited out of the next command's commit."""
+    if (PERSONAL / ".git").exists() and git("status", "--porcelain"):
+        commit("authors: edited by hand", "authors.md")
+        commit("edited by hand")
+
+
 def load():
     if not CATALOG.exists():
         raise Stop(f"nothing is installed yet. Run {ROOT / 'install.sh'}")
@@ -383,12 +391,130 @@ def cmd_install(args):
 
 # --- commands ----------------------------------------------------------------
 
+def pick(sections, name, prefer_on=False):
+    """The one (section, skill) meant by `name` or `owner/repo/name`."""
+    repo, _, short = name.rpartition("/")
+    found = [(sec, sk) for sec in sections for sk in sec.skills
+             if sk.name == short and (not repo or sec.repo == repo)]
+    if prefer_on and len(found) > 1:
+        found = [f for f in found if f[1].on] or found
+    if len(found) == 1:
+        return found[0]
+    if found:
+        raise Stop(f"{short} is in more than one repo. Use one of:\n" + "\n".join(f"  {s.repo}/{short}" for s, _ in found))
+    names = {sk.name for sec in sections for sk in sec.skills}
+    close = difflib.get_close_matches(short, names, 3, 0.5) or [n for n in sorted(names) if short in n][:3]
+    raise Stop(f"there is no skill called {name}." + (f" Did you mean: {', '.join(close)}?" if close else ""))
+
+
+def with_needs(sections, picked):
+    """The picked skills and everything they need."""
+    todo, seen = list(picked), []
+    while todo:
+        section, skill = todo.pop(0)
+        if any(skill is s for _, s in seen):
+            continue
+        seen.append((section, skill))
+        for name in skill.needs:
+            same_repo = [(section, s) for s in section.skills if s.name == name]
+            try:
+                todo.append(same_repo[0] if same_repo else pick(sections, name, prefer_on=True))
+            except Stop:
+                print(f"! {skill.name} needs {name}, which is not in the catalog.")
+    return seen
+
+
+def approve(name, reason):
+    """Only a person can pass this. Nothing skips it: no flag, no environment variable."""
+    if not sys.stdin.isatty():
+        raise Stop(f"{reason}\nOnly a person can approve this, so nothing was changed. If you are an agent, don't "
+                   f"answer it. Ask the user to run this in their own terminal:\n"
+                   f"  python3 '{Path(__file__).resolve()}' {' '.join(sys.argv[1:])}")
+    print(reason)
+    if input(f"Type {name} to approve, or press Enter to stop: ").strip() != name:
+        raise Stop("Not approved. Nothing was changed.")
+
+
+def rescan(section, sha):
+    """Scan a repo's skills as they are on disk and update its section."""
+    folders = find_skills(repo_path(section.repo))
+    print(f"Scanning {len(folders)} skills in {section.repo}")
+    results = scan_folders(folders)
+    for skill in section.skills:
+        level = results.get(skill.name, ("", []))[0]
+        skill.flag = level if level in SERIOUS else ""
+    rest = [i for i in section.info[1:] if section.commit == sha or not i.startswith("AI review: ")]
+    section.info = [scan_line(sha, results), *rest]
+    return results
+
+
+def cmd_list(args):
+    _, sections = load()
+    for section in sections:
+        on = [s for s in section.skills if s.on]
+        print(f"\n{section.repo}: {len(on)} of {len(section.skills)} on")
+        for skill in section.skills:
+            text = re.sub(r" \[[^\[\]]*\]$", "", skill.text)
+            flag = f" (flagged: {skill.flag})" if skill.flag else ""
+            notes = " (has notes)" if (PERSONAL / "notes" / f"{skill.name}.md").exists() else ""
+            print(f"  [{'x' if skill.on else ' '}] {skill.name}: {text}{flag}{notes}")
+
+
+def cmd_on(args):
+    head, sections = load()
+    wanted = with_needs(sections, [pick(sections, name) for name in args.skills])
+    turning = [(sec, sk) for sec, sk in wanted if not sk.on]
+    if not turning:
+        print("Already on.")
+        return
+    for section in {id(sec): sec for sec, _ in turning if "/" in sec.repo}.values():
+        path = repo_path(section.repo)
+        if git("status", "--porcelain", cwd=path):
+            raise Stop(f"files in {path} were changed, so its scan no longer counts. "
+                       f"Undo the changes there, or copy the skill to {PERSONAL / 'mine'}.")
+        sha = git("rev-parse", "HEAD", cwd=path)
+        if not section.scanned or section.commit != sha:
+            show_scan(rescan(section, sha), [])
+    for section, skill in turning:
+        if skill.flag:
+            _, findings = scan_folders({skill.name: (PERSONAL / skill.path).parent})[skill.name]
+            approve(skill.name, "\n  ".join([f"{skill.name} from {section.repo} is flagged {skill.flag}:", *findings]))
+    for _, skill in turning:
+        skill.on = True
+    save(head, sections)
+    names = ", ".join(sk.name for _, sk in turning)
+    commit(f"on: {names}")
+    print(f"On: {names}")
+
+
+def cmd_off(args):
+    head, sections = load()
+    picked = [pick(sections, name, prefer_on=True)[1] for name in args.skills]
+    turning = [skill for skill in picked if skill.on]
+    if not turning:
+        print("Already off.")
+        return
+    for skill in turning:
+        skill.on = False
+    for other in (s for sec in sections for s in sec.skills if s.on):
+        for name in set(other.needs) & {s.name for s in turning}:
+            print(f"! {other.name} is on and needs {name}.")
+    save(head, sections)
+    names = ", ".join(s.name for s in turning)
+    commit(f"off: {names}")
+    print(f"Off: {names}")
+
+
 def cmd_scan(args):
     folder = Path(args.folder).resolve()
     skills = find_skills(folder)
     if not skills:
         raise Stop(f"no SKILL.md in {folder}")
     show_scan(scan_folders(skills), repo_warnings(folder))
+
+
+READ_ONLY = ("list", "scan", "install")
+SKILLS = (["skills"], {"nargs": "+", "metavar": "skill", "help": "a name, or owner/repo/name"})
 
 
 def main(argv=None):
@@ -399,13 +525,18 @@ def main(argv=None):
         sub = commands.add_parser(name, help=text, description=text)
         for flags, options in arguments:
             sub.add_argument(*flags, **options)
-        sub.set_defaults(run=run)
+        sub.set_defaults(run=run, changes=name not in READ_ONLY)
 
+    command("list", cmd_list, "show all skills by repo, and which are on")
+    command("on", cmd_on, "turn skills on, with what they need", SKILLS)
+    command("off", cmd_off, "turn skills off", SKILLS)
     command("scan", cmd_scan, "scan the skills in a local folder", (["folder"], {}))
     command("install", cmd_install, "set everything up, safe to run again",
             (["--yes"], {"action": "store_true", "help": "answer yes to every question"}))
     args = parser.parse_args(argv)
     try:
+        if args.changes:
+            commit_hand_edits()
         args.run(args)
     except Stop as problem:
         print(problem, file=sys.stderr)

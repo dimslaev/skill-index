@@ -1,4 +1,5 @@
 import os
+import pty
 import shutil
 import subprocess
 import sys
@@ -97,8 +98,31 @@ AI review: fine.
     def install(self, *args):
         return run(self.project / "install.sh", *(args or ["--yes"]), env=self.env)
 
-    def index(self, *args, check=True):
-        return run(sys.executable, self.project / "index.py", *args, env=self.env, check=check)
+    def index(self, *args, check=True, stdin=subprocess.DEVNULL):
+        return run(sys.executable, self.project / "index.py", *args, env=self.env, check=check, stdin=stdin)
+
+    def remove_scanner(self):
+        """Hide the fake scanner, and a real one if this computer has it."""
+        (self.bin / "skillspector").unlink()
+        folders = [f for f in self.env["PATH"].split(":") if not Path(f, "skillspector").exists()]
+        self.env["PATH"] = ":".join(folders)
+
+    def person(self, *args, types):
+        """Run index.py in a terminal and type an answer, like a person would."""
+        ours, theirs = pty.openpty()
+        os.write(ours, f"{types}\n".encode())
+        try:
+            return self.index(*args, check=False, stdin=theirs)
+        finally:
+            os.close(ours)
+            os.close(theirs)
+
+    def piped(self, *args, text):
+        return subprocess.run([sys.executable, self.project / "index.py", *args], env=self.env, input=text,
+                              text=True, capture_output=True)
+
+    def is_on(self, name):
+        return f"- [x] {name}: " in self.catalog()
 
     def catalog(self):
         return (self.personal / "catalog.md").read_text()
