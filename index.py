@@ -132,6 +132,8 @@ def find_skills(repo):
         if not NAME.fullmatch(name):
             name = re.sub(r"[^a-z0-9_-]+", "-", Path(folder).name.lower()).strip("-_")
         where = Path(folder).relative_to(repo)
+        if re.search(r"[\x00-\x1f\x7f→]", str(where)):
+            continue  # such a folder name could fake a catalog line
         rank = (where.parent.name != "skills", len(where.parts), str(where))
         if name and (name not in found or rank < found[name][0]):
             found[name] = (rank, Path(folder))

@@ -42,7 +42,7 @@ Built in `dimslaev/skills-index`, replacing everything there. The old project is
   - Done when: `update` shows the diff and a new scan first, and saying no changes nothing.
 - [x] **13. Backup and restore.** "Back up by saying yes once", "get everything back on a new computer."
   - Done when: each change is pushed automatically and a restore gives the same skills and notes. Tested against a local Git repo, since the cloud must not create repos in your account.
-- [ ] **Checkpoint:** tests include a fake malicious skill, a bundled `node_modules` and a repo with its own `.claude/` settings.
+- [x] **Checkpoint:** tests include a fake malicious skill, a bundled `node_modules` and a repo with its own `.claude/` settings.
 - [ ] **14. README and final check.** Go through `PRODUCT.md` line by line, link each to its test, and open the draft PR.
 
 ## How it runs alone
