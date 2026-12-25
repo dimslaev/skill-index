@@ -50,6 +50,14 @@ class Backup(ProjectCase):
         self.assertEqual(self.pushed(), self.git("rev-parse", "HEAD"))
         self.assertRegex(self.index("list").stdout, r"Backup: .*me/my-skill-index\n$")
 
+    def test_the_first_backup_works_without_a_branch(self):
+        self.git("checkout", "-q", "--detach")  # such as after checking out a tag
+        self.index("on", "prose")
+        self.private_copy()
+        self.assertEqual(self.pushed(), self.git("rev-parse", "HEAD"))
+        self.index("on", "ask")
+        self.assertEqual(self.pushed(), self.git("rev-parse", "HEAD"))
+
     def test_every_change_is_pushed(self):
         self.private_copy()
         for change in (("on", "prose"), ("note", "tidy", "never touch tests"), ("undo",)):

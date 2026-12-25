@@ -538,7 +538,7 @@ def is_private():
 
 def push():
     try:
-        git("push", "-q", "origin", "HEAD:main")
+        git("push", "-q", "origin", "HEAD:refs/heads/main")  # in full, or a first push without a branch fails
     except Stop as problem:
         if "[rejected]" not in str(problem):
             raise
