@@ -321,7 +321,7 @@ def check_merge():
         return
     files = git("diff", "--name-only", "--diff-filter=U").splitlines()
     todo = (f"In these files, keep what you want from both computers, with one line per skill, and delete the lines that "
-            f"start with <<<<<<<, ======= and >>>>>>>:\n  " + "\n  ".join(files) + "\nThen run:\n") if files else "Run:\n"
+            f"start with <<<<<<<, ======= and >>>>>>>:\n  " + "\n  ".join(files) + "\nAgents: ask the user which on or off to keep.\nThen run:\n") if files else "Run:\n"
     raise Stop(f"Changes from two computers are only half combined, so nothing was changed. {todo}"
                f"  git -C '{PERSONAL}' add -A\n  git -C '{PERSONAL}' commit --no-edit\n  '{ROOT / 'install.sh'}'\n"
                f"  python3 '{Path(__file__).resolve()}' backup\n"

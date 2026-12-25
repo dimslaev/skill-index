@@ -42,7 +42,7 @@ uv tool install --python 3.13 git+https://github.com/NVIDIA/skillspector.git@c41
 
 | Agent | 15-prompt test |
 |---|---|
-| Claude Code | 15 of 15 |
+| Claude Code | 14 or 15 of 15. Prompt 14, asking which of two review skills to use, often fails |
 | OpenCode | untested |
 | Pi | untested |
 | Freehand | untested |
