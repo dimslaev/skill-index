@@ -43,7 +43,7 @@ Built in `dimslaev/skills-index`, replacing everything there. The old project is
 - [x] **13. Backup and restore.** "Back up by saying yes once", "get everything back on a new computer."
   - Done when: each change is pushed automatically and a restore gives the same skills and notes. Tested against a local Git repo, since the cloud must not create repos in your account.
 - [x] **Checkpoint:** tests include a fake malicious skill, a bundled `node_modules` and a repo with its own `.claude/` settings.
-- [ ] **14. README and final check.** Go through `PRODUCT.md` line by line, link each to its test, and open the draft PR.
+- [x] **14. README and final check.** Go through `PRODUCT.md` line by line, link each to its test, and open the draft PR.
 
 ## How it runs alone
 
@@ -59,7 +59,7 @@ The rules are in `.claude/skills/run-plan/SKILL.md`.
 - The AI review read the nine skills that are on. The rest were searched for risky patterns, and each section says so.
 - Install links and writes instruction files for all four agents, also those not installed yet, so a later install just works.
 - Without a terminal, `install.sh` changes nothing outside the project unless you add `--yes`.
-- Prompt test, Claude Code: 14, 15 and 15 of 15. The first run's one failure was the judge's: the agent opened the file with `cd` and a short path, which now counts. OpenCode, Pi and Freehand are untested. The prompts were written by the same agent that wrote the catalog, so treat the score as a floor check, not proof.
+- Prompt test, Claude Code: 14, 15, 15 and, with the final skill, 15 of 15. The first run's one failure was the judge's: the agent opened the file with `cd` and a short path, which now counts. OpenCode, Pi and Freehand are untested. The prompts were written by the same agent that wrote the catalog, so treat the score as a floor check, not proof.
 - `run_prompts.py --installed` tests your own install, for agents that are only signed in there. The commands for OpenCode, Pi and Freehand are guesses until someone runs them.
 - Turning on a skill from an unscanned commit scans its whole repo, because the commit and scan result belong to the repo.
 - Undo steps back one change at a time and never touches `authors.md`. There is no redo.

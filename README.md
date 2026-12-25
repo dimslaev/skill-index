@@ -1,0 +1,84 @@
+# skill-index
+
+One skill that finds the right skill for the task, in Claude Code, OpenCode, Pi and Freehand.
+
+Agents load only `skill-index`. It reads a catalog with one line per skill, picks the one that fits and loads that file. Nine skills are on to start with, out of 199 from six repos.
+
+## Install
+
+You need Git and Python 3.9 or newer.
+
+```sh
+git clone https://github.com/dimslaev/skills-index.git && cd skills-index && ./install.sh
+```
+
+It shows each change outside this folder and asks first. Then start a new agent session and work as usual, or say:
+
+- "show my skills"
+- "turn on fix-ci"
+- "with deslop, never touch tests"
+- "undo that"
+- "add the repo owner/name"
+- "update my skills"
+- "back up my skills"
+
+Your choices live in `personal/`, a separate Git repo that this project ignores. On a new computer, run `./install.sh --restore`.
+
+To add, update or approve skills you also need the scanner, [SkillSpector](https://github.com/NVIDIA/SkillSpector):
+
+```sh
+uv tool install --python 3.13 git+https://github.com/NVIDIA/skillspector.git@c41a67a
+```
+
+## What keeps you safe, and what doesn't
+
+- Only repos in `personal/authors.md` can be added. You edit that file, never your agent.
+- Every skill is scanned before it can be turned on. A HIGH or CRITICAL result flags it, and then only you can turn it on, by typing its name in a terminal.
+- **A clean scan means little.** Pattern scans miss most attacks, so your agent reads the skills too, and you should trust the author.
+- **The terminal question is a guard, not a wall.** An agent that can run commands as you could fake a terminal or edit the catalog. `skill/SKILL.md` tells agents never to do that.
+- Skills are instructions your agent follows. Turn on only what you use.
+
+## Agents
+
+| Agent | 15-prompt test |
+|---|---|
+| Claude Code | 15 of 15 |
+| OpenCode | untested |
+| Pi | untested |
+| Freehand | untested |
+
+An agent needs 12 of 15 to be supported. Test one that is signed in on your computer with `python3 tests/run_prompts.py opencode --installed`, after turning on `mattpocock/skills/code-review`. The prompts are in [tests/prompts.md](tests/prompts.md).
+
+## Every promise and its test
+
+`./check.sh` runs all tests except the prompts, which need a signed-in agent.
+
+| [PRODUCT.md](PRODUCT.md) says I can | Checked by |
+|---|---|
+| install it with one command, for all my agents | [test_install.py](tests/test_install.py) |
+| start with a few good skills already turned on | [test_catalog.py](tests/test_catalog.py) |
+| back up my choices by saying yes once | [test_backup.py](tests/test_backup.py), with a stand-in for GitHub |
+| get everything back on a new computer | [test_backup.py](tests/test_backup.py) |
+| work as usual, and my agent picks the right skill | [prompts 1 to 5 and 8 to 10](tests/prompts.md) |
+| see which skill it is using | [prompts 1 to 7](tests/prompts.md) |
+| name a skill to use it, or be offered to turn it on | [prompts 6, 7 and 11 to 13](tests/prompts.md) |
+| get asked only when two skills conflict | [prompts 14 and 15](tests/prompts.md) |
+| say "show my skills" to see them by repo | [test_choose.py](tests/test_choose.py) |
+| turn a skill on or off by asking | [test_choose.py](tests/test_choose.py) |
+| add a whole repo, then pick from a list | [test_add.py](tests/test_add.py) |
+| write my own skill and use it in every agent | [test_mine.py](tests/test_mine.py) |
+| remove a repo | [test_remove.py](tests/test_remove.py) |
+| only add repos from authors I trust | [test_add.py](tests/test_add.py) |
+| see what the scan and AI review found first | [test_add.py](tests/test_add.py), [test_malicious.py](tests/test_malicious.py). The AI review itself is an instruction in [SKILL.md](skill/SKILL.md), not tested |
+| make the final call on security, never my agent | [test_choose.py](tests/test_choose.py), [test_add.py](tests/test_add.py) |
+| see what changed before I accept an update | [test_update.py](tests/test_update.py) |
+| keep the old version | [test_update.py](tests/test_update.py) |
+| say "with deslop, never touch tests" and have it remembered | [test_notes_undo.py](tests/test_notes_undo.py) |
+| keep my notes when the original updates | [test_update.py](tests/test_update.py) |
+| undo my last change | [test_notes_undo.py](tests/test_notes_undo.py) |
+
+How it works: [architecture](docs/architecture.md) and [glossary](docs/glossary.md).
+
+## Credits
+
+The skills belong to their authors: [addyosmani](https://github.com/addyosmani/agent-skills), [mattpocock](https://github.com/mattpocock/skills), [blader](https://github.com/blader/humanizer), [cursor](https://github.com/cursor/plugins), [louisfb01](https://github.com/louisfb01/oreilly-skills) and [obra](https://github.com/obra/superpowers). They are fetched from their own repos, with their licenses, and not copied here.

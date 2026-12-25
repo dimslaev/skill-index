@@ -23,7 +23,7 @@ agent → ~/.claude/skills/skill-index (link) → skill/SKILL.md
 ## Rules
 
 - Finding a skill only reads files. It never runs `index.py`.
-- `index.py` is the only thing that writes to `personal/`, except your own skills in `mine/` and `authors.md`, which you edit yourself.
+- `index.py` is the only thing that writes to `personal/`, except your own skills in `mine/`, notes edited by hand, and `authors.md`, which only you edit.
 - Every change is one commit in `personal/`, so undo goes back one commit.
 - Nothing from an added repo is ever run.
 - Words used here are in the [glossary](glossary.md). Reasons are in the decision records:
