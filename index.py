@@ -25,6 +25,9 @@ AGENT_SETTINGS = (".claude", ".cursor", ".gemini", ".vscode")
 NAME = re.compile(r"[a-z0-9][a-z0-9_-]*")
 
 
+NO_REVIEW = "AI review: not done yet for this commit."
+
+
 class Stop(Exception):
     """An expected problem, shown to the user as one message."""
 
@@ -192,12 +195,20 @@ def have_scanner():
     return shutil.which("skillspector") is not None
 
 
-def scan_folders(folders):
-    """{name: (level, findings)}. Raises Stop if any scan can't run."""
+def scan_folders(folders, strict=True):
+    """{name: (level, findings)}. A skill that can't be scanned raises Stop, or is HIGH if not strict."""
+    def scan(folder):
+        try:
+            return scan_skill(folder)
+        except Stop as problem:
+            if strict:
+                raise
+            return "HIGH", [str(problem)]
+
     if not have_scanner():
         raise Stop(f"SkillSpector is not installed. Install it with:\n  {SCANNER}")
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 2) as pool:
-        return dict(zip(folders, pool.map(scan_skill, folders.values())))
+        return dict(zip(folders, pool.map(scan, folders.values())))
 
 
 def scan_line(commit, results):
@@ -278,9 +289,9 @@ def fetch_repo(repo, sha=""):
             git("submodule", "update", "--init", "--depth", "1", "--", where)
         else:
             git("submodule", "add", "--force", "--depth", "1", "--", f"https://github.com/{repo}", where)
-    if sha and git("rev-parse", "HEAD", cwd=path) != sha:
-        git("fetch", "-q", "--depth", "1", "origin", sha, cwd=path)
-        git("checkout", "-q", "--detach", sha, cwd=path)
+    if git("rev-parse", "HEAD", cwd=path) != sha:
+        git("fetch", "-q", "--depth", "1", "origin", sha or "HEAD", cwd=path)
+        git("checkout", "-q", "--detach", "FETCH_HEAD", cwd=path)
     git("add", "--", where)
     return git("rev-parse", "HEAD", cwd=path)
 
@@ -438,6 +449,102 @@ def approve(name, reason):
         raise Stop("Not approved. Nothing was changed.")
 
 
+REPO = re.compile(r"(?:https://)?(?:github\.com/)?([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_-][A-Za-z0-9._-]*?)(?:\.git)?/?")
+
+
+def repo_name(text):
+    match = REPO.fullmatch(text.strip())
+    if not match:
+        raise Stop(f"{text} is not a GitHub repo. Write it as owner/repo.")
+    return match[1]
+
+
+def trusted(repo):
+    """The repo as written in authors.md. Raises Stop if it isn't there."""
+    file = PERSONAL / "authors.md"
+    for line in file.read_text().splitlines() if file.exists() else []:
+        match = REPO.fullmatch(line[2:].strip()) if line.startswith("- ") and "github.com/" in line else None
+        if match and match[1].lower() == repo.lower():
+            return match[1]
+    raise Stop(f"{repo} is not on your list of trusted repos, so nothing was downloaded.\n"
+               f"If you trust its author, add this line to {file} yourself:\n\n- github.com/{repo}\n\n"
+               "Check the exact address first: fake repos copy familiar names. Agents must not edit that file.")
+
+
+def find_section(sections, repo):
+    for section in sections:
+        if section.repo.lower() == repo.lower():
+            return section
+    raise Stop(f"{repo} is not in your catalog. You have: {', '.join(s.repo for s in sections if '/' in s.repo)}")
+
+
+def new_skill(repo, name, folder, level):
+    file = folder / "SKILL.md"
+    path = f"repos/{repo}/{file.relative_to(repo_path(repo))}"
+    return Skill(name, quote_author(front_matter(file)["description"]), path, flag=level if level in SERIOUS else "")
+
+
+def drop_repo(repo):
+    """Take a repo out of personal/. Git keeps its history, so undo can bring it back."""
+    where = f"repos/{repo}"
+    git("rm", "-q", "--cached", "--ignore-unmatch", "--", where)
+    for file in (["-f", ".gitmodules"], []):
+        git("config", *file, "--remove-section", f"submodule.{where}", check=False)
+    shutil.rmtree(repo_path(repo), ignore_errors=True)
+    if not any(repo_path(repo).parent.glob("*")):
+        shutil.rmtree(repo_path(repo).parent, ignore_errors=True)
+
+
+def cmd_add(args):
+    head, sections = load()
+    repo = trusted(repo_name(args.repo))
+    if any(s.repo.lower() == repo.lower() for s in sections):
+        raise Stop(f"{repo} is already added. To get its newest version, use update.")
+    scanner = have_scanner()
+    if not scanner:
+        approve(repo, f"SkillSpector is not installed, so {repo} can't be scanned. Install it with:\n  {SCANNER}")
+    print(f"Fetching {repo}")
+    try:
+        sha = fetch_repo(repo)
+        folders = find_skills(repo_path(repo))
+        if not folders:
+            raise Stop(f"{repo} has no skills.")
+        if scanner:
+            print(f"Scanning {len(folders)} skills")
+        results = scan_folders(folders, strict=False) if scanner else {}
+    except BaseException:
+        drop_repo(repo)
+        git("reset", "-q", "--hard")
+        raise
+    warnings = repo_warnings(repo_path(repo))
+    section = Section(repo, [scan_line(sha, results) if scanner else f"commit {sha}, not scanned"])
+    if warnings:
+        more = f", and {len(warnings) - 10} more" if len(warnings) > 10 else ""
+        section.info.append(f"Warnings: {clean('; '.join(warnings[:10]))}{more}")
+    section.info.append(NO_REVIEW)
+    section.skills = [new_skill(repo, n, f, results.get(n, ("",))[0]) for n, f in folders.items()]
+    sections.append(section)
+    save(head, sections)
+    commit(f"add: {repo}")
+    if scanner:
+        show_scan(results, warnings)
+    else:
+        print("! Not scanned.", *(f"! {w}" for w in warnings), sep="\n")
+    print(f"\nAdded {repo}. All its skills are off:")
+    for skill in section.skills:
+        print(f"  {skill.name}{f' (flagged: {skill.flag})' if skill.flag else ''}: {skill.text}")
+
+
+def cmd_review(args):
+    head, sections = load()
+    section = find_section(sections, repo_name(args.repo))
+    section.info = [i for i in section.info if not i.startswith("AI review: ")]
+    section.info.append(f"AI review: {clean(' '.join(args.text))}")
+    save(head, sections)
+    commit(f"review: {section.repo}")
+    print(section.info[-1])
+
+
 def rescan(section, sha):
     """Scan a repo's skills as they are on disk and update its section."""
     folders = find_skills(repo_path(section.repo))
@@ -446,7 +553,7 @@ def rescan(section, sha):
     for skill in section.skills:
         level = results.get(skill.name, ("", []))[0]
         skill.flag = level if level in SERIOUS else ""
-    rest = [i for i in section.info[1:] if section.commit == sha or not i.startswith("AI review: ")]
+    rest = section.info[1:] if section.commit == sha else [NO_REVIEW]
     section.info = [scan_line(sha, results), *rest]
     return results
 
@@ -645,6 +752,9 @@ def main(argv=None):
     command("describe", cmd_describe, "write a skill's catalog line",
             (["skill"], {}), (["text"], {"nargs": "+", "help": "what it does. [search, words]"}),
             (["--needs"], {"metavar": "NAMES", "help": "skills it can't work without, or an empty text for none"}))
+    command("add", cmd_add, "add a repo you trust, with all its skills off", (["repo"], {"help": "owner/repo"}))
+    command("review", cmd_review, "record what the AI review of a repo found",
+            (["repo"], {}), (["text"], {"nargs": "+"}))
     command("scan", cmd_scan, "scan the skills in a local folder", (["folder"], {}))
     command("install", cmd_install, "set everything up, safe to run again",
             (["--yes"], {"action": "store_true", "help": "answer yes to every question"}))

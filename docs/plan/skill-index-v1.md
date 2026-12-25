@@ -34,7 +34,7 @@ Built in `dimslaev/skills-index`, replacing everything there. The old project is
 
 ## Phase 3: add and update safely
 
-- [ ] **10. Add a repo.** "I can add a whole repo by naming it", "only from authors I trust", "I make the final call, never my agent."
+- [x] **10. Add a repo.** "I can add a whole repo by naming it", "only from authors I trust", "I make the final call, never my agent."
   - Done when: unknown authors are refused before any download, with the line to add to `authors.md`. Findings show before the list of skills, and flagged skills stay off. A missing scanner needs the repo name typed in a terminal. A test shows piped input is refused.
 - [ ] **11. Remove a repo.** "I can remove a repo I no longer want."
   - Done when: the repo and its catalog section are gone and its notes remain.
@@ -64,6 +64,8 @@ The rules are in `.claude/skills/run-plan/SKILL.md`.
 - Turning on a skill from an unscanned commit scans its whole repo, because the commit and scan result belong to the repo.
 - Undo steps back one change at a time and never touches `authors.md`. There is no redo.
 - Your own skills are on right away and are not scanned, because you wrote them. Don't put other people's skills in `mine/`.
+- When adding or updating, a skill the scanner can't read is flagged HIGH instead of blocking the whole repo. It can't be turned on until a scan works.
+- Added skills show the author's own description, marked as such, until your agent writes one with `index.py describe`.
 - `templates/` folders are skipped, like `harness/`.
 
 ## What only you can do
