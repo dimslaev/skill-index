@@ -51,7 +51,7 @@ git pull --no-rebase upstream main    # origin instead of upstream if you have n
 ## What keeps you safe, and what doesn't
 
 - Your list of trusted authors starts with [authors.default.md](authors.default.md). If you add a repo from anyone else, your agent asks if you are sure before it downloads anything. A yes puts that author on your list, `personal/authors.md`.
-- Every skill is scanned before it can be turned on. An overall score of HIGH or CRITICAL flags it, and then only you can turn it on, by typing its name in a terminal. Single HIGH findings below that score are shown, but don't flag it.
+- Every skill is scanned before it can be turned on. An overall score of HIGH or CRITICAL flags it, and then only you can turn it on, by typing its name in a terminal. That yes counts for that one version, also when you combine two computers. Single HIGH findings below that score are shown, but don't flag it.
 - **A clean scan means little.** Pattern scans miss most attacks, so your agent reads the skills too, and you should trust the author.
 - **These questions are a guard, not a wall.** Your agent passes on your yes about an author. For a flagged skill you answer in a terminal yourself, but an agent that can run commands as you could fake a terminal or edit the catalog. `skill/SKILL.md` tells agents never to do that.
 - Skills are instructions your agent follows. Turn on only what you use.

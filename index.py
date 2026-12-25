@@ -49,7 +49,7 @@ class Stop(Exception):
 LINE = re.compile(
     r"- \[(?P<on>[ x])\] (?P<name>[a-z0-9][a-z0-9_-]*): (?P<text>.*?)"
     r"(?: \(needs (?P<needs>[a-z0-9_, -]+)\))?"
-    r"(?: \(flagged: (?P<flag>HIGH|CRITICAL)\))? → (?P<path>[^→]+)")
+    r"(?: \(flagged: (?P<flag>HIGH|CRITICAL)(?:, approved at (?P<approved>[0-9a-f]{12}))?\))? → (?P<path>[^→]+)")
 
 
 @dataclass
@@ -60,10 +60,12 @@ class Skill:
     on: bool = False
     needs: list = field(default_factory=list)
     flag: str = ""
+    approved: str = ""  # the commit at which a person approved it, so a merge can't move the yes to another version
 
     def __str__(self):
         needs = f" (needs {', '.join(self.needs)})" if self.needs else ""
-        flag = f" (flagged: {self.flag})" if self.flag else ""
+        approved = f", approved at {self.approved}" if self.on and self.approved else ""
+        flag = f" (flagged: {self.flag}{approved})" if self.flag else ""
         return f"- [{'x' if self.on else ' '}] {self.name}: {self.text}{needs}{flag} → {self.path}"
 
 
@@ -105,7 +107,8 @@ def parse(text):
                 raise Stop(f"catalog line {number} is not in the right format:\n  {line}")
             needs = [n.strip() for n in (match["needs"] or "").split(",") if n.strip()]
             sections[-1].skills.append(Skill(
-                match["name"], match["text"], match["path"], match["on"] == "x", needs, match["flag"] or ""))
+                match["name"], match["text"], match["path"], match["on"] == "x", needs,
+                match["flag"] or "", match["approved"] or ""))
         elif line.strip():
             sections[-1].info.append(line)
     for section in sections:
@@ -364,6 +367,25 @@ def save(head, sections):
     put(CATALOG, text)
 
 
+def check_approvals():
+    """Turn off flagged skills that nobody approved at this version. Combining two computers, or a hand edit, can
+    leave them on, or without their flag."""
+    head, sections = load()
+    wrong = False
+    for section in sections:
+        scan = "\n".join(i for i in section.info if i.startswith("commit ")).replace(BELOW, "\n")
+        flags = dict(re.findall(r"([a-z0-9_-]+) \((HIGH|CRITICAL)\)", scan))
+        for skill in section.skills:
+            if not skill.flag and skill.name in flags:
+                skill.flag, wrong = flags[skill.name], True
+            if skill.on and skill.flag and skill.approved != section.commit[:12]:
+                skill.on, wrong = False, True
+                print(f"! {skill.name} is flagged {skill.flag} and you did not approve this version, so it is off now. "
+                      "Only you can turn it on again.")
+    if wrong:
+        save(head, sections)
+
+
 def put_back():
     """After a failed command, undo what it did since its last commit. Nothing else is touched."""
     moved = CATALOG in written
@@ -404,6 +426,10 @@ def place(repo, sha=""):
         return sha
     if path.exists() and not here:
         set_aside(path)
+    if sha and not path.exists() and on_disk(REMOVED / repo) == sha:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        (REMOVED / repo).rename(path)  # as it was, with any edits made by hand
+        return sha
     work = path if here else REMOVED / repo if on_disk(REMOVED / repo) else new
     try:
         if work == new:
@@ -676,6 +702,7 @@ def cmd_install(args):
         print("Your choices were deleted, but not committed that way, so they are back.")
     if not CATALOG.exists():
         shutil.copy(ROOT / "catalog.default.md", CATALOG)
+    check_approvals()
     _, sections = load()
     if not AUTHORS.exists():
         shutil.copy(ROOT / "authors.default.md", AUTHORS)
@@ -999,6 +1026,7 @@ def cmd_on(args):
         if skill.flag:
             _, findings = scan_folders({skill.name: (PERSONAL / skill.path).parent})[skill.name]
             approve(skill.name, "\n  ".join([f"{skill.name} from {section.repo} is flagged {skill.flag}:", *findings]))
+            skill.approved = section.commit[:12]
     for section, skill in turning:
         skill.on = True
         if section.info and skill.name in section.info[0].partition(BELOW)[2].split(", "):
@@ -1190,7 +1218,7 @@ def main(argv=None):
             args.run(args)
             return 0
         if args.command != "install" and CATALOG.exists():
-            load()  # a catalog that can't be read is never committed
+            check_approvals()  # also stops here if the catalog can't be read, so that is never committed
             commit("edited by hand")  # keep it out of this command's own commit
         try:
             args.run(args)

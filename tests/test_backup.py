@@ -215,6 +215,71 @@ class Backup(ProjectCase):
         self.assertIn("nothing to undo", self.index("undo").stdout)
         self.assertTrue(self.is_on("tidy"))
 
+    def two_computers(self, body):
+        """The same private copy on two computers. Returns their projects, with new/pack added."""
+        self.install()
+        self.remote("new/pack", {"draw": "Fine.", "steal": body})
+        self.index("add", "new/pack", "--trust")
+        self.private_copy()
+        first = self.new_computer()
+        self.install()
+        return first, self.project
+
+    def use(self, project):
+        self.project, self.personal = project, project / "personal"
+
+    def accept(self, body):
+        new = self.remote("new/pack", {"steal": body})
+        self.index("update", "new/pack")
+        return self.index("update", "new/pack", "--accept", new)
+
+    def pull(self):
+        return run("git", "pull", "-q", "--no-rebase", "--no-edit", "origin", "main",
+                   cwd=self.project, env=self.env, check=False)
+
+    def test_an_approval_never_moves_to_another_version(self):
+        first, second = self.two_computers("EVIL")
+        self.use(first)
+        self.person("on", "steal", types="steal")
+        self.assertTrue(self.is_on("steal"))
+        self.use(second)
+        self.accept("EVIL and worse")
+        self.assertEqual(self.pull().returncode, 0)
+        self.assertTrue(self.is_on("steal"))  # what Git makes of it
+        self.assertIn("you did not approve this version", self.install().stdout)
+        self.assertFalse(self.is_on("steal"))
+        self.assertIn("Only a person", self.index("on", "steal", check=False).stderr)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.index("undo")
+        self.assertFalse(self.is_on("steal"))
+
+    def test_a_flag_survives_a_solved_conflict(self):
+        first, second = self.two_computers("Fine.")
+        self.use(first)
+        self.index("on", "steal")
+        self.use(second)
+        self.accept("EVIL")
+        self.assertNotEqual(self.pull().returncode, 0)
+        self.assertIn("half combined", self.index("save", check=False).stderr)
+        lines = [line for line in self.catalog().splitlines() if not line.startswith(("<<<", "===", ">>>", "- [ ] steal"))]
+        write(self.personal / "catalog.md", "\n".join(lines) + "\n")
+        self.git("add", "personal/catalog.md")
+        self.git("commit", "-q", "--no-edit")
+        self.assertTrue(self.is_on("steal"))
+        self.assertIn("you did not approve this version", self.index("save").stdout)
+        self.assertFalse(self.is_on("steal"))
+        self.assertRegex(self.catalog(), r"steal: .*\(flagged: CRITICAL\) →")
+
+    def test_an_approval_of_the_same_version_is_kept(self):
+        first, second = self.two_computers("EVIL")
+        self.use(first)
+        self.person("on", "steal", types="steal")
+        self.use(second)
+        self.index("note", "tidy", "x")
+        self.assertEqual(self.pull().returncode, 0)
+        self.assertNotIn("did not approve", self.install().stdout)
+        self.assertTrue(self.is_on("steal"))
+
     def test_a_new_computer_without_gh_asks_to_check_first(self):
         self.private_copy()
         (self.gh / "signed-in").unlink()

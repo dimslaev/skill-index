@@ -192,7 +192,7 @@ const pages = {
       ],
       'adr',
     ) +
-    files('tests/', '147 tests, plus 15 prompts for real agents.', [
+    files('tests/', '152 tests, plus 15 prompts for real agents.', [
       ['test_install', 'Installing, also twice'],
       ['test_choose', 'Show, on, off, and approving flagged skills'],
       ['test_add<br>test_update<br>test_remove', 'Adding, updating and removing repos'],

@@ -1,6 +1,6 @@
 import unittest
 
-from helpers import ProjectCase
+from helpers import ProjectCase, write
 
 
 class Remove(ProjectCase):
@@ -29,6 +29,19 @@ class Remove(ProjectCase):
         self.index("add", "good/tools")
         self.assertIn(f"commit {new}", self.catalog())
         self.assertIn("Newer.", (self.personal / "repos/good/tools/skills/tidy/SKILL.md").read_text())
+
+    def test_undo_brings_back_a_clone_with_edits(self):
+        self.install()
+        edit = write(self.personal / "repos/good/tools/skills/tidy/mine.md", "my edit")
+        self.index("remove", "good/tools")
+        self.assertFalse(edit.exists())
+        self.index("undo")
+        self.assertEqual(edit.read_text(), "my edit")
+        repair = self.break_git('*" commit -q "*')
+        self.assertEqual(self.index("remove", "good/tools", check=False).returncode, 1)
+        repair()
+        self.assertEqual(edit.read_text(), "my edit")
+        self.assertIn("were changed", self.index("on", "ask", check=False).stderr)
 
     def test_unknown_repo(self):
         self.install()

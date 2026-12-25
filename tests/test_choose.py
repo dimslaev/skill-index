@@ -69,7 +69,16 @@ class Choose(ProjectCase):
         out = self.person("on", "steal", types="steal")
         self.assertIn("test finding", out.stdout)
         self.assertTrue(self.is_on("steal"), out.stderr)
+        self.assertRegex(self.catalog(), r"\(flagged: CRITICAL, approved at [0-9a-f]{12}\) → repos/new/pack")
+        self.index("off", "steal")
         self.assertIn("(flagged: CRITICAL) → repos/new/pack", self.catalog())
+
+    def test_a_flagged_skill_turned_on_by_hand_goes_off(self):
+        self.add_unscanned("new/pack", {"steal": "EVIL"})
+        self.index("on", "steal", check=False)  # scans it
+        write(self.personal / "catalog.md", self.catalog().replace("- [ ] steal", "- [x] steal"))
+        self.assertIn("you did not approve this version", self.index("save").stdout)
+        self.assertFalse(self.is_on("steal"))
 
     def test_a_needed_skill_that_is_flagged_also_needs_a_person(self):
         self.add_unscanned("new/pack", {"draw": "Fine.", "steal": "EVIL"})

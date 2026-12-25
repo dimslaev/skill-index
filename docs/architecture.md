@@ -31,6 +31,7 @@ agent → ~/.claude/skills/skill-index (link) → skill/SKILL.md
 - Undo takes one such commit back. It skips merges and project updates, so these never get in its way.
 - The catalog is the only record of which repos exist and at which commit. `match_repos()` makes the disk match it, after an install, an undo or a failed command.
 - A repo is downloaded next to its place and moved there at the recorded commit, so a version nobody scanned is never in use.
+- An approval of a flagged skill is kept with the commit it was given for. Every command that changes something first turns off flagged skills without one for the current commit, such as after combining two computers.
 - Changes are pushed to `origin` only after `index.py backup`, and only while `origin` is the same private repo.
 - Skills that do the same job say so in their catalog lines, and the agent asks which to use.
 - Nothing from an added repo is ever run.

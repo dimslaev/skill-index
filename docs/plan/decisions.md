@@ -47,7 +47,7 @@ commit a1b2c3d, scanned 2026-12-25, no findings
 - One section per repo, one line per skill. `[x]` is on.
 - Descriptions are ours, not the author's: what it does, when to use it, search words in brackets.
 - Skills that do the same job name each other in fixed words: "Same job as wait-what." Others point to each other: "Prose → humanizer".
-- A skill with a serious finding gets `(flagged: HIGH)` or `(flagged: CRITICAL)` before its path.
+- A skill with a serious finding gets `(flagged: HIGH)` or `(flagged: CRITICAL)` before its path. Once a person approves it, the line also says at which commit: `(flagged: HIGH, approved at a1b2c3d4e5f6)`. At any other commit it goes off.
 - List each skill name once per repo. Prefer `skills/<name>/`, and skip copies such as the root `SKILL.md` in `blader/humanizer`.
 - Every line carries its full path, so grep works without the heading:
 
