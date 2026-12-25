@@ -1,0 +1,8 @@
+{
+  "4": {"reason": "api-doc", "text": "Return x unchanged."},
+  "5": {"reason": "must-keep", "text": "TODO: keep this. FIXME: keep this."},
+  "6": {"reason": "why", "text": "Keep the cache warm: the vendor API rate-limits cold starts."},
+  "11": {"reason": "api-doc", "text": "Root component."},
+  "12": {"reason": "why", "text": "Rendered by the router."},
+  "13": {"reason": "must-keep", "text": "TODO: kept"}
+}

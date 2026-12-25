@@ -10,7 +10,7 @@ BUILD       B1  incremental-implementation      addy         build in thin, veri
 
 CLEAN       C1  code-simplification             addy         simplify working code without changing behavior
             C2  deslop                          cursor       clean AI slop out of code
-            C3  comment-sicko                   cursor       clean comments ruthlessly, flag code to reshape
+            C3  uncomment                       local        find comments with real parsers, cut the rest, flag code to reshape
             C4  humanizer                       blader       rewrite AI-sounding prose so it reads like the writer
             C5  essence                         local        the essence of any context
 

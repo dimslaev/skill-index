@@ -1,0 +1,9 @@
+fixture.py:7:1: # narration that should be listed
+fixture.py:8:37: # trailing comment listed
+fixture.py:23:1: # commented_out = f(1)
+fixture.tsx:6:1: // narration that should be listed
+fixture.tsx:7:42: // trailing comment listed
+fixture.tsx:9:37: /* inside an expression, listed */
+fixture.tsx:11:1: /** [+2 lines]
+fixture.tsx:20:8: /* jsx comment listed */
+fixture.tsx:29:1: /* block [+1 lines]
