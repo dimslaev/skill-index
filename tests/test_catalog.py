@@ -6,7 +6,7 @@ from helpers import ROOT, TempCase, skill, write
 
 import index
 
-ON = {"humanizer", "grill-me", "code-review-and-quality", "planning-and-task-breakdown", "grilling"}
+ON = {"humanizer", "code-simplification", "grill-me", "code-review-and-quality", "planning-and-task-breakdown", "grilling"}
 
 
 class Format(unittest.TestCase):

@@ -15,7 +15,6 @@ For any other author, your agent asks you first and adds a line here if you say 
 - github.com/google-labs-code
 - github.com/hashicorp
 - github.com/huggingface
-- github.com/louisfb01
 - github.com/mattpocock
 - github.com/microsoft
 - github.com/obra

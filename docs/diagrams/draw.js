@@ -63,7 +63,7 @@ const pages = {
       ['Access', 'Lets Claude Code read the skills'],
     ]) +
     join(3, [0, 1, 2]) +
-    card('Your agent', 'Ready, with 5 skills on', 'From your next session.'),
+    card('Your agent', 'Ready, with 6 skills on', 'From your next session.'),
   '3-private-copy':
     head('Private copy', 'Optional. Your choices, safe on your own GitHub.') +
     card('You', '"Back up my skills"') +
@@ -142,8 +142,8 @@ const pages = {
       [
         ['skill/SKILL.md', 'The one skill your agents see. How to pick, ask, add and update'],
         ['index.py', 'Makes every change: on, off, add, update, notes, undo, backup'],
-        ['catalog.default.md', 'The list you start with: 92 skills from 4 repos, 5 on'],
-        ['authors.default.md', 'The 21 trusted authors you start with'],
+        ['catalog.default.md', 'The list you start with: 92 skills from 4 repos, 6 on'],
+        ['authors.default.md', 'The 20 trusted authors you start with'],
       ],
       'k',
     ) +

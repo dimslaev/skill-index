@@ -2,7 +2,7 @@
 
 One skill that finds the right skill for the task, in Claude Code, OpenCode, Pi and Freehand.
 
-Agents load only `skill-index`. It reads a catalog with one line per skill, picks the one that fits and loads that file. Five skills are on to start with, out of 92 from four repos.
+Agents load only `skill-index`. It reads a catalog with one line per skill, picks the one that fits and loads that file. Six skills are on to start with, out of 92 from four repos.
 
 ## Install
 
@@ -66,7 +66,7 @@ git pull --no-rebase upstream main    # origin instead of upstream if you have n
 | Pi | untested |
 | Freehand | untested |
 
-An agent needs 12 of 15 to be supported. Test one that is signed in on your computer with `python3 tests/run_prompts.py opencode --installed`, after turning on `code-review`, `code-simplification` and `documentation-and-adrs`. The prompts are in [tests/prompts.md](tests/prompts.md).
+An agent needs 12 of 15 to be supported. Test one that is signed in on your computer with `python3 tests/run_prompts.py opencode --installed`, after turning on `code-review` and `documentation-and-adrs`. The prompts are in [tests/prompts.md](tests/prompts.md).
 
 ## Every promise and its test
 

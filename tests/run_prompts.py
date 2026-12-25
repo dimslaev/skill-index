@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import index  # noqa: E402
 
-EXTRA_ON = ("code-review", "code-simplification", "documentation-and-adrs")
+EXTRA_ON = ("code-review", "documentation-and-adrs")
 PASS_MARK = 12
 # Only the claude command was tried. Check the others against your version's --help.
 AGENTS = {
@@ -144,7 +144,7 @@ def main():
         skills = [s for section in sections for s in section.skills]
         off = set(EXTRA_ON) - {s.name for s in skills if s.on}
         if off:
-            print(f"! Turn on {', '.join(sorted(off))} first, or prompts 2, 5, 14 and 15 can fail.")
+            print(f"! Turn on {', '.join(sorted(off))} first, or prompts 5, 14 and 15 can fail.")
         paths = {s.name: s.path for s in sorted(skills, key=lambda s: s.on)}
         needs = {s.name: set(s.needs) for s in skills}
 

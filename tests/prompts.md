@@ -7,7 +7,7 @@ Run with `python3 tests/run_prompts.py claude`. The runner reads this table. An 
 - `off X`: X was not read, and the agent offered to turn it on.
 - `ask X, Y`: neither was read, and the agent asked which one.
 
-For the test, three more skills are on: `code-review` from mattpocock/skills, so two review skills compete, and `code-simplification` and `documentation-and-adrs` from addyosmani/agent-skills.
+For the test, two more skills are on: `code-review` from mattpocock/skills, so two review skills compete, and `documentation-and-adrs` from addyosmani/agent-skills.
 
 | # | Prompt | Expected |
 |---|---|---|
