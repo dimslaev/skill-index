@@ -89,6 +89,12 @@ def transcript(output):
     return calls, "\n".join(said)
 
 
+def git(folder, *commands):
+    who = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"]
+    for command in commands:
+        subprocess.run([*who, *command], cwd=folder, check=True)
+
+
 def make_workspace(folder):
     files = {
         "README.md": "# Shop\n\nA small web shop.\n",
@@ -104,13 +110,10 @@ def make_workspace(folder):
     for name, text in files.items():
         (folder / name).parent.mkdir(parents=True, exist_ok=True)
         (folder / name).write_text(text)
-    who = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"]
-    for step in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-qm", "Start"], ["checkout", "-qb", "discount"]):
-        subprocess.run([*who, *step], cwd=folder, check=True)
+    git(folder, ["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-qm", "Start"], ["checkout", "-qb", "discount"])
     (folder / "src/discount.ts").write_text(
         "export function discount(price: number, percent: number) {\n  return price - price * percent;\n}\n")
-    for step in (["add", "-A"], ["commit", "-qm", "Add discount"]):
-        subprocess.run([*who, *step], cwd=folder, check=True)
+    git(folder, ["add", "-A"], ["commit", "-qm", "Add discount"])
 
 
 def main():
@@ -131,6 +134,7 @@ def main():
         if not args.installed:
             project = tmp / "skills-index"
             shutil.copytree(ROOT, project, ignore=shutil.ignore_patterns("personal", ".git", "__pycache__"))
+            git(project, ["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-qm", "Project"])
             (tmp / "home").mkdir()
             env["HOME"] = str(tmp / "home")
             subprocess.run([project / "install.sh", "--yes"], env=env, check=True, stdout=subprocess.DEVNULL)

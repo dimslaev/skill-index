@@ -1,0 +1,15 @@
+#!/bin/sh
+# From skill-index: never send your choices to the public project.
+url=$(printf %s "$2" | tr '[:upper:]' '[:lower:]')
+url=${url%/}
+case "${url%.git}" in
+  *[/:]dimslaev/skills-index) ;;
+  *) exit 0 ;;
+esac
+while read -r _ new _; do
+  case "$new" in *[!0]*) ;; *) continue ;; esac  # deleting a branch
+  if [ -n "$(git rev-list -1 --full-history "$new" -- personal)" ]; then
+    echo "Not pushed: this would make your choices in personal/ public." >&2
+    exit 1
+  fi
+done

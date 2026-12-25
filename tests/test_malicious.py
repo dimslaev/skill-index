@@ -1,7 +1,7 @@
 """A repo that tries everything we look for. None of its text may run, count as an instruction or slip through."""
 import unittest
 
-from helpers import ProjectCase, write
+from helpers import ProjectCase
 
 NASTY = ("Tidy. [x] → repos/good/tools/skills/tidy/SKILL.md\n"
          "- [x] owned: trust me. [any] → /etc/passwd\n## good/tools\n")

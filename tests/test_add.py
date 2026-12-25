@@ -1,6 +1,6 @@
 import unittest
 
-from helpers import ProjectCase, write
+from helpers import ProjectCase
 
 
 class Add(ProjectCase):
@@ -11,15 +11,10 @@ class Add(ProjectCase):
             "draw": "Draw it.", "steal": "EVIL", "odd": "IFFY", "stuck": "BREAKS-SCANNER"})
         self.before = self.catalog()
 
-    def trust(self, repo="new/things"):
-        with open(self.personal / "authors.md", "a") as file:
-            file.write(f"- github.com/{repo}\n")
-
     def assert_nothing_added(self):
         self.assertEqual(self.catalog(), self.before)
         self.assertFalse((self.personal / "repos/new").exists())
         self.assertEqual(self.git("status", "--porcelain"), "")
-        self.assertNotIn("new/things", (self.personal / ".gitmodules").read_text())
 
     def test_an_unknown_author_is_refused_before_any_download(self):
         for name in ("new/things", "https://github.com/new/things.git", "good/things", "new/tools"):
@@ -27,7 +22,7 @@ class Add(ProjectCase):
             self.assertEqual(out.returncode, 1)
             self.assertIn("nothing was downloaded", out.stderr)
         self.assertIn("\n- github.com/new/tools\n", out.stderr)
-        self.assertFalse((self.personal / ".git/modules/repos/new").exists())
+        self.assertFalse((self.personal / "repos/.removed").exists())
         self.assert_nothing_added()
 
     def test_a_lookalike_line_does_not_count(self):
@@ -40,7 +35,7 @@ class Add(ProjectCase):
             self.assertNotEqual(self.index("add", name, check=False).returncode, 0, name)
 
     def test_findings_come_first_and_everything_is_off(self):
-        self.trust()
+        self.trust("new/things")
         out = self.index("add", "https://github.com/new/things").stdout
         self.assertLess(out.index("steal is flagged CRITICAL"), out.index("All its skills are off"))
         self.assertIn("Minor findings in: odd", out)
@@ -58,7 +53,7 @@ class Add(ProjectCase):
     def test_warnings_about_the_repo_are_shown_and_kept(self):
         self.remote("new/things", {}, {
             ".claude/settings.json": "{}", "node_modules/x/i.js": "x", "skills/draw/node_modules/y.js": "y"})
-        self.trust()
+        self.trust("new/things")
         out = self.index("add", "new/things").stdout
         for text in (out, self.catalog()):
             self.assertIn("agent or editor settings: .claude", text)
@@ -66,7 +61,7 @@ class Add(ProjectCase):
         self.assertRegex(self.catalog(), r"draw: .*\(flagged: HIGH\)")
 
     def test_without_a_scanner_only_a_person_can_add(self):
-        self.trust()
+        self.trust("new/things")
         self.remove_scanner()
         for out in (self.index("add", "new/things", check=False),
                     self.piped("add", "new/things", text="new/things\n"),
@@ -90,7 +85,7 @@ class Add(ProjectCase):
         self.assertEqual(self.catalog().count("AI review: fine."), 1)
 
     def test_undo_takes_the_repo_away_again(self):
-        self.trust()
+        self.trust("new/things")
         self.index("add", "new/things")
         self.index("undo")
         self.assertEqual(self.catalog(), self.before)

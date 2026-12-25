@@ -14,21 +14,28 @@ agent → ~/.claude/skills/skill-index (link) → skill/SKILL.md
 | Part | Job |
 |---|---|
 | `skill/SKILL.md` | Tells the agent how to find, load and manage skills |
-| `index.py` | Makes every change in `personal/`, commits it, and pushes if there is a backup |
+| `index.py` | Makes every change in `personal/`, commits it, and pushes if there is a private copy |
 | `install.sh` | Checks for Git and Python 3, then runs `index.py install` |
 | `catalog.default.md` | The default repos, their commits, scan results and skills |
-| `personal/` | Your choices. Ignored by this repo, and a Git repo of its own |
+| `personal/` | Your choices, tracked in this same repo: `catalog.md`, `notes/` and `authors.md`. The public project has no such folder |
+| `personal/repos/` | The skill repos, as plain clones that Git ignores. Removed ones are kept in `.removed/`, so undo works offline |
+| `hooks/pre-push` | Installed as a Git hook. Stops a push of your choices to the public project |
 | `check.sh` | Runs all tests, doc links included |
 
 ## Rules
 
 - Finding a skill only reads files. It never runs `index.py`.
-- `index.py` is the only thing that writes to `personal/`, except your own skills in `mine/`, notes edited by hand, and `authors.md`, which only you edit.
-- Every change is one commit in `personal/`, so undo goes back one commit.
+- `index.py` is the only thing that writes to `personal/`, except notes edited by hand and `authors.md`, which only you edit. `index.py save` commits those.
+- Every change is one commit that touches only `personal/`. Other files in the project are never committed, staged or reset.
+- Undo takes one such commit back. It skips merges and project updates, so these never get in its way.
+- The catalog is the only record of which repos exist and at which commit. `match_repos()` makes the disk match it, after an install, an undo or a failed command.
+- A repo is downloaded next to its place and moved there at the recorded commit, so a version nobody scanned is never in use.
+- Changes are pushed to `origin` only after `index.py backup`, and only while `origin` is the same private repo.
+- Skills that do the same job say so in their catalog lines, and the agent asks which to use.
 - Nothing from an added repo is ever run.
 - Words used here are in the [glossary](glossary.md). Reasons are in the decision records:
   [markdown only](adr/0001-markdown-only.md),
   [whole repos](adr/0002-whole-repos.md),
-  [nested personal repo](adr/0003-nested-personal-repo.md),
+  [nested personal repo](adr/0003-nested-personal-repo.md), replaced by [one private copy](adr/0006-private-copy.md),
   [when we scan](adr/0004-when-we-scan.md),
   [one section per repo](adr/0005-one-section-per-repo.md).

@@ -15,29 +15,12 @@ class Failures(ProjectCase):
     """What happens when a step fails, or a repo does something odd."""
 
     # getting a recorded commit, from this computer or from GitHub
-    OLD_COMMITS = '*"checkout -q --detach "[0-9a-f]*|*"fetch -q --depth 1 origin "[0-9a-f]*'
-
-    def trust(self, repo):
-        with open(self.personal / "authors.md", "a") as file:
-            file.write(f"- github.com/{repo}\n")
-
-    def break_git(self, pattern):
-        """Make Git fail for commands that match a shell pattern. Returns the way to repair it."""
-        fake = write(self.bin / "git", f'#!/bin/sh\ncase "$*" in {pattern}) echo "no luck" >&2; exit 1;; esac\n'
-                                       f'exec {shutil.which("git")} "$@"\n')
-        fake.chmod(0o755)
-        return fake.unlink
+    OLD_COMMITS = '*"checkout -q --detach "[0-9a-f]*|*"fetch -q --depth 1 "*" "[0-9a-f]*'
 
     def tidy(self):
         return self.personal / "repos/good/tools/skills/tidy/SKILL.md"
 
-    def backup(self):
-        bare = self.tmp / "backup.git"
-        run("git", "init", "-q", "--bare", "-b", "main", bare, env=self.env)
-        self.index("backup", bare)
-        return bare
-
-    # install and restore
+    # install
 
     def test_an_interrupted_install_never_leaves_an_unscanned_version(self):
         self.remote("good/tools", {"tidy": "Newer, not scanned."})
@@ -53,90 +36,81 @@ class Failures(ProjectCase):
         self.install()
         self.remote("good/tools", {"tidy": "Newer, not scanned."})
         repo = self.tidy().parents[2]
-        run("git", "fetch", "-q", "origin", "HEAD", cwd=repo, env=self.env)
+        run("git", "fetch", "-q", self.remotes / "good/tools", "HEAD", cwd=repo, env=self.env)
         run("git", "checkout", "-q", "FETCH_HEAD", cwd=repo, env=self.env)
         self.install()
         self.assertIn("Tidy up.", self.tidy().read_text())
 
-    def test_one_missing_repo_does_not_stop_the_rest(self):
+    def test_a_failed_download_never_leaves_an_unscanned_version(self):
         self.install()
-        bare = self.backup()
-        shutil.rmtree(self.personal)
-        shutil.rmtree(self.home)
-        self.home.mkdir()
+        self.remote("good/tools", {"tidy": "Newer, not scanned."})
+        repo = self.tidy().parents[2]
+        run("git", "fetch", "-q", self.remotes / "good/tools", "HEAD", cwd=repo, env=self.env)
+        run("git", "checkout", "-q", "FETCH_HEAD", cwd=repo, env=self.env)
+        self.break_git(self.OLD_COMMITS)
+        self.assertEqual(self.install(check=False).returncode, 1)
+        self.assertFalse(self.tidy().exists())
+
+    def test_a_repo_that_was_missing_can_be_used_later(self):
         (self.remotes / "fine").rename(self.tmp / "gone")
-        out = run(self.project / "install.sh", "--yes", "--restore", bare, env=self.env, check=False)
-        self.assertIn("Could not download fine/words", out.stderr)
-        self.assertTrue((self.home / ".claude/skills/skill-index").exists())
+        self.assertIn("Could not download fine/words", self.install(check=False).stderr)
         self.assertTrue(self.tidy().exists())
-        self.assertIn("not downloaded", self.index("on", "prose", check=False).stderr)
-        self.index("on", "ask")
-        self.index("undo")
-        self.assertFalse(self.is_on("ask"))
+        self.assertIn("could not be downloaded", self.index("on", "prose", check=False).stderr)
         (self.tmp / "gone").rename(self.remotes / "fine")
-        self.install()
         self.index("on", "prose")
+        self.assertTrue((self.personal / "repos/fine/words/skills/prose/SKILL.md").exists())
 
-    def test_restore_never_deletes_unsaved_or_older_work(self):
+    def test_a_repo_that_is_not_trusted_is_never_downloaded(self):
         self.install()
-        bare = self.tmp / "copy"
-        run("git", "clone", "-q", self.personal, bare, env=self.env)
-        mine = skill(self.personal / "mine/diary", "diary")
-
-        def refused():
-            out = run(self.project / "install.sh", "--yes", "--restore", bare, env=self.env, check=False)
-            self.assertIn("already has your choices", out.stderr)
-            self.assertTrue(mine.exists())
-        refused()
-        self.index("save")
-        write(self.personal / "notes/tidy.md", "by hand\n")
-        self.install()
-        refused()
-        self.assertIn("edited by hand", self.index("undo").stdout)
-
-    def test_restore_after_a_failed_first_install_keeps_the_old_folder(self):
-        self.install()
-        bare = self.tmp / "copy"
-        run("git", "clone", "-q", self.personal, bare, env=self.env)
-        shutil.rmtree(self.personal)
-        run("git", "init", "-q", self.personal, env=self.env)
-        write(self.personal / "left.txt", "x")
-        self.install("--yes", "--restore", str(bare))
-        self.assertTrue(self.tidy().exists())
-        self.assertEqual(len(list(self.project.glob("personal-old-*/left.txt"))), 1)
+        self.index("remove", "fine/words")
+        shutil.rmtree(self.personal / "repos/.removed")
+        write(self.personal / "authors.md", "- github.com/good/tools\n")
+        self.assertIn("fine/words is not on your list", self.index("undo").stdout)
+        self.assertFalse((self.personal / "repos/fine").exists())
 
     # a failed command changes nothing
 
     def test_a_failed_commit_leaves_no_change(self):
         self.install()
         before = self.snapshot()
-        repair = self.break_git('*" commit -q -m "*')
+        repair = self.break_git('*" commit -q "*')
         for command in (("on", "prose"), ("note", "tidy", "x"), ("remove", "good/tools")):
             self.assertEqual(self.index(*command, check=False).returncode, 1)
             self.assertEqual(self.snapshot(), before, command)
-        mine = skill(self.personal / "mine/diary", "diary")
-        catalog = self.catalog()
+        note = write(self.personal / "notes/tidy.md", "by hand\n")
         self.assertEqual(self.index("save", check=False).returncode, 1)
-        self.assertTrue(mine.exists())
-        self.assertEqual(self.catalog(), catalog)
+        self.assertEqual(self.index("on", "prose", check=False).returncode, 1)
+        self.assertEqual(note.read_text(), "by hand\n")
+        self.assertFalse(self.is_on("prose"))
         repair()
         self.index("save")
-        self.assertTrue(self.is_on("diary"))
+        self.assertEqual(self.git("log", "-1", "--format=%s"), "edited by hand")
+
+    def test_a_catalog_that_cannot_be_read_is_not_committed(self):
+        self.install()
+        good = self.catalog()
+        write(self.personal / "catalog.md", good.replace("- [x] tidy", "- [y] tidy"))
+        self.assertIn("not in the right format", self.index("on", "prose", check=False).stderr)
+        self.assertIn("[y] tidy", self.catalog())
+        self.assertEqual(self.git("status", "--porcelain"), "M personal/catalog.md")
+        write(self.personal / "catalog.md", good)
+        self.index("on", "prose")
 
     def test_a_lock_stops_a_command_before_it_starts(self):
         self.install()
-        write(self.personal / ".git/index.lock", "")
-        self.assertIn("nothing was changed", self.index("on", "prose", check=False).stderr)
-        self.assertFalse(self.is_on("prose"))
+        before = self.snapshot()
+        write(self.project / ".git/index.lock", "")
+        self.assertIn("index.lock", self.index("on", "prose", check=False).stderr)
+        self.assertEqual(self.snapshot(), before)
 
     def test_an_undo_that_fails_changes_nothing(self):
         self.install()
-        bare = self.backup()
+        self.private_copy()
         new = self.remote("good/tools", {"tidy": "Second version."})
         self.index("update", "good/tools")
         self.index("update", "good/tools", "--accept", new)
-        shutil.rmtree(self.personal)
-        self.install("--yes", "--restore", str(bare))
+        self.new_computer()
+        self.install()
         before = self.catalog()
         self.break_git(self.OLD_COMMITS)
         self.assertEqual(self.index("undo", check=False).returncode, 1)
@@ -194,22 +168,58 @@ class Failures(ProjectCase):
 
     # turning on
 
-    def test_a_rescan_turns_off_what_it_flags(self):
+    def test_a_scan_turns_off_what_it_flags(self):
         self.install()
-        skill(self.tidy().parent, "tidy", "EVIL")
-        run("git", "commit", "-qam", "changed", cwd=self.tidy().parents[2], env=self.env)
-        self.assertIn("tidy is flagged CRITICAL in this version, so it is off", self.index("on", "ask").stdout)
-        self.assertTrue(self.is_on("ask"))
-        self.assertFalse(self.is_on("tidy"))
+        self.add_unscanned("new/pack", {"draw": "Fine.", "steal": "EVIL"})
+        write(self.personal / "catalog.md", self.catalog().replace("- [ ] steal", "- [x] steal"))
+        self.assertIn("steal is flagged CRITICAL in this version, so it is off", self.index("on", "draw").stdout)
+        self.assertTrue(self.is_on("draw"))
+        self.assertFalse(self.is_on("steal"))
 
-    def test_a_failure_after_a_rescan_leaves_no_change(self):
+    def test_a_failure_after_a_scan_keeps_only_the_scan(self):
         self.install()
-        skill(self.tidy().parent, "tidy", "EVIL")
-        run("git", "commit", "-qam", "changed", cwd=self.tidy().parents[2], env=self.env)
-        self.break_git('*" commit -q -m on: "*')
-        self.assertEqual(self.index("on", "ask", check=False).returncode, 1)
-        self.assertFalse(self.is_on("ask") or self.is_on("tidy"))
+        self.add_unscanned("new/pack", {"draw": "Fine.", "steal": "EVIL"})
+        self.break_git('*" -m on: "*')
+        self.assertEqual(self.index("on", "draw", check=False).returncode, 1)
+        self.assertFalse(self.is_on("draw"))
+        self.assertIn("(flagged: CRITICAL)", self.catalog())
         self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_undo_never_turns_on_a_flagged_skill(self):
+        self.install()
+        old = self.remote("new/pack", {"steal": "EVIL", "draw": "Fine."})
+        self.trust("new/pack")
+        self.index("add", "new/pack")
+        self.person("on", "steal", types="steal")
+        self.index("on", "draw")
+        self.assertTrue(self.is_on("steal"))
+
+        self.index("off", "steal", "draw")
+        out = self.index("undo").stdout
+        self.assertIn("steal is flagged CRITICAL, so it stays off", out)
+        self.assertEqual((self.is_on("steal"), self.is_on("draw")), (False, True))
+
+        # an older version that was approved, after a newer one that isn't flagged
+        self.person("on", "steal", types="steal")
+        new = self.remote("new/pack", {"steal": "Fine now."})
+        self.index("update", "new/pack")
+        self.index("update", "new/pack", "--accept", new)
+        self.assertTrue(self.is_on("steal"))
+        self.assertIn("stays off", self.index("undo").stdout)
+        self.assertFalse(self.is_on("steal"))
+        self.assertIn(f"commit {old}", self.catalog())
+
+        # what is approved and on now is left alone
+        self.person("on", "steal", types="steal")
+        self.index("note", "steal", "x")
+        self.index("off", "draw")
+        self.index("undo")
+        self.index("undo")
+        self.assertTrue(self.is_on("steal"))
+        for _ in range(9):
+            self.index("undo")
+        self.assertIn("nothing to undo", self.index("undo").stdout)
+        self.assertNotIn("new/pack", self.catalog())
 
     def test_junk_is_ignored_and_real_changes_are_named(self):
         self.install()
@@ -218,15 +228,6 @@ class Failures(ProjectCase):
         self.index("on", "ask")
         write(self.tidy().parent / "extra.md", "x")
         self.assertIn("skills/tidy/extra.md", self.index("on", "plan", check=False).stderr)
-
-    def test_a_flagged_skill_in_mine_needs_a_person(self):
-        self.install()
-        skill(self.personal / "mine/bad", "bad", "EVIL")
-        self.assertIn("bad is flagged CRITICAL, so it is off", self.index("save").stdout)
-        self.assertFalse(self.is_on("bad"))
-        self.assertIn("Only a person", self.index("on", "bad", check=False).stderr)
-        self.person("on", "bad", types="bad")
-        self.assertTrue(self.is_on("bad"))
 
     def test_needs_when_two_repos_share_a_name(self):
         self.install()
@@ -283,10 +284,10 @@ class Failures(ProjectCase):
 
     def test_a_second_computer_can_be_combined(self):
         self.install()
-        bare = self.backup()
+        self.private_copy()
         other = self.tmp / "other"
-        run("git", "clone", "-q", bare, other, env=self.env)
-        write(other / "notes/plan.md", "short\n")
+        run("git", "clone", "-q", "https://github.com/me/my-skill-index", other, env=self.env)
+        write(other / "personal/notes/plan.md", "short\n")
         for command in (("add", "-A"), ("commit", "-qm", "note: plan"), ("push", "-q")):
             run("git", *command, cwd=other, env=self.env)
         self.assertIn("changes from another computer", self.index("on", "prose").stdout)
@@ -337,34 +338,18 @@ class Failures(ProjectCase):
         self.assertFalse(self.is_on("tidy"))
         self.assertIn("## new/pack", self.catalog())
 
-    def test_finder_files_do_not_confuse_undo_or_restore(self):
+    def test_finder_files_are_not_changes(self):
         self.install()
-        copy = self.tmp / "copy"
-        run("git", "clone", "-q", self.personal, copy, env=self.env)
-        for place in ("", "repos", "repos/good", "repos/good/tools", "notes"):
+        for place in ("", "repos", "repos/good", "repos/good/tools", "notes", "repos/x"):
             write(self.personal / place / ".DS_Store", "x")
+        write(self.personal / "__pycache__/x.pyc", "x")
+        self.assertEqual(self.git("status", "--porcelain"), "")
         self.index("on", "plan")
         self.assertIn("Undone: on: plan", self.index("undo").stdout)
         self.assertFalse(self.is_on("plan"))
+        self.index("remove", "good/tools")
+        self.assertFalse((self.personal / "repos/good").exists())
         self.assertNotIn(".DS_Store", self.git("ls-files"))
-        shutil.rmtree(self.personal)
-        shutil.rmtree(self.home)
-        self.home.mkdir()
-        self.install()
-        write(self.personal / ".DS_Store", "x")
-        self.install("--yes", "--restore", str(copy))
-        write(self.personal / ".DS_Store", "x")
-        self.assertEqual(self.git("status", "--porcelain"), "")
-
-    def test_an_own_skill_that_is_a_git_repo_is_not_silently_left_out(self):
-        self.install()
-        mine = skill(self.personal / "mine/foo", "foo")
-        run("git", "init", "-q", mine.parent, env=self.env)
-        self.assertIn("would not be backed up", self.index("save", check=False).stderr)
-        self.assertTrue(mine.exists())
-        shutil.move(mine.parent / ".git", self.tmp / "moved")
-        self.index("save")
-        self.assertIn("mine/foo/SKILL.md", self.git("ls-files"))
 
     def test_a_repo_or_setting_cannot_hide_a_change(self):
         self.remote("good/tools", {}, {".gitattributes": "*.md -diff\n"})
@@ -381,43 +366,46 @@ class Failures(ProjectCase):
 
     def test_a_conflict_between_two_computers_can_be_solved(self):
         self.install()
-        bare = self.backup()
         for repo in ("one/pack", "two/pack"):
             self.remote(repo, {repo[:3]: "x"})
             self.trust(repo)
-        self.index("save")
-        other = self.tmp / "other-project"
-        shutil.copytree(self.project, other, symlinks=True)
-        run(sys.executable, other / "index.py", "add", "two/pack", env=self.env)
-        run(sys.executable, other / "index.py", "off", "tidy", env=self.env)
+        self.private_copy()
+        first = self.new_computer()
+        self.install()
+        for args in (("add", "two/pack"), ("off", "tidy")):
+            run(sys.executable, first / "index.py", *args, env=self.env)
         self.index("add", "one/pack")
         self.assertIn("If Git reports a conflict", self.index("on", "plan").stdout)
-        run("git", "pull", "-q", "--no-rebase", "origin", "main", cwd=self.personal, env=self.env, check=False)
+        run("git", "pull", "-q", "--no-rebase", "origin", "main", cwd=self.project, env=self.env, check=False)
         for command in (("list",), ("off", "tidy"), ("undo",), ("backup",), ("install",)):
             out = self.index(*command, check=False)
             self.assertEqual(out.returncode, 1, command)
             self.assertIn("half combined", out.stderr)
-        self.assertIn("\n  catalog.md\n", out.stderr)
+        self.assertIn("\n  personal/catalog.md\n", out.stderr)
 
-        for name in ("catalog.md", ".gitmodules"):
-            lines = (self.personal / name).read_text().splitlines()
-            lines = [x for x in lines if not x.startswith(("<<<<<<<", "=======", ">>>>>>>"))]
-            seen, kept = set(), []
-            for line in lines:  # one line per skill
-                path = line.split("→ ")[-1] if line.startswith("- [") else None
-                if path is None or path not in seen:
-                    kept.append(line)
-                seen.add(path)
-            write(self.personal / name, "\n".join(kept) + "\n")
-        self.git("add", "-A")
-        self.git("commit", "-q", "--no-edit")
-        self.install()
-        self.index("backup")
+        lines = [x for x in self.catalog().splitlines() if not x.startswith(("<<<<<<<", "=======", ">>>>>>>"))]
+        seen, kept = set(), []
+        for line in lines:  # one line per skill
+            path = line.split("→ ")[-1] if line.startswith("- [") else None
+            if path is None or path not in seen:
+                kept.append(line)
+            seen.add(path)
+        write(self.personal / "catalog.md", "\n".join(kept) + "\n")
+        for command in re.findall(r"^  (git .* (?:add|commit) .*|'.*install.sh'|python3 .* save)$", out.stderr, re.M):
+            run("sh", "-c", command, env=self.env)
         for repo in ("one/pack", "two/pack"):
             self.assertEqual(self.catalog().count(f"## {repo}\n"), 1)
             self.assertTrue((self.personal / "repos" / repo / f"skills/{repo[:3]}/SKILL.md").exists(), repo)
         self.assertTrue(self.is_on("plan"))
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.pushed())
         self.assertNotIn("last changes", self.index("list").stdout)
+
+    def test_git_in_the_middle_of_something_else(self):
+        self.install()
+        self.index("on", "prose")
+        (self.project / ".git/rebase-merge").mkdir()
+        self.assertIn("in the middle of something", self.index("off", "prose", check=False).stderr)
+        self.assertTrue(self.is_on("prose"))
 
 
 if __name__ == "__main__":

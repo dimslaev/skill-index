@@ -10,7 +10,7 @@ class Remove(ProjectCase):
         self.index("note", "tidy", "never touch tests")
         self.assertIn("Removed good/tools", self.index("remove", "good/tools").stdout)
         self.assertFalse((self.personal / "repos/good").exists())
-        self.assertNotIn("good/tools", self.catalog() + (self.personal / ".gitmodules").read_text())
+        self.assertNotIn("good/tools", self.catalog())
         self.assertTrue((self.personal / "notes/tidy.md").exists())
         self.assertTrue((self.personal / "repos/fine/words/skills/prose/SKILL.md").exists())
         self.assertEqual(self.git("status", "--porcelain"), "")

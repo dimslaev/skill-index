@@ -10,9 +10,9 @@ AI review: nothing harmful found. Read in full: code-review-and-quality, plannin
 
 - [ ] accessibility-engineering: audit a page against WCAG and fix what fails. New UI → frontend-ui-engineering. [a11y, wcag, screen reader, axe, contrast, keyboard] → repos/addyosmani/agent-skills/skills/accessibility-engineering/SKILL.md
 - [ ] api-and-interface-design: design an API or module boundary that stays stable. [rest, graphql, endpoint, contract, types, interface] → repos/addyosmani/agent-skills/skills/api-and-interface-design/SKILL.md
-- [ ] browser-testing-with-devtools: check a page in a real browser through Chrome DevTools. [dom, console errors, network, browser, mcp] → repos/addyosmani/agent-skills/skills/browser-testing-with-devtools/SKILL.md
+- [ ] browser-testing-with-devtools: check a page in a real browser through Chrome DevTools. Same job as control-ui. [dom, console errors, network, browser, mcp] → repos/addyosmani/agent-skills/skills/browser-testing-with-devtools/SKILL.md
 - [ ] ci-cd-and-automation: set up or change build, test and deploy pipelines. Failing PR checks → fix-ci. [github actions, pipeline, deploy, ci] → repos/addyosmani/agent-skills/skills/ci-cd-and-automation/SKILL.md
-- [x] code-review-and-quality: review a change for correctness, readability, design, security and speed before merge. Replying to a review → receiving-code-review. [review, pr, diff, merge, quality] → repos/addyosmani/agent-skills/skills/code-review-and-quality/SKILL.md
+- [x] code-review-and-quality: review a change for correctness, readability, design, security and speed before merge. Replying to a review → receiving-code-review. Same job as code-review, dyl-review, thermos, requesting-code-review. [review, pr, diff, merge, quality] → repos/addyosmani/agent-skills/skills/code-review-and-quality/SKILL.md
 - [ ] code-simplification: make working code easier to read without changing what it does. Leftovers from AI → deslop. [refactor, simplify, complex, readability] → repos/addyosmani/agent-skills/skills/code-simplification/SKILL.md
 - [ ] constraint-driven-development: write down a project's quality limits and stop agents lowering them. [quality bar, thresholds, coverage, gates] → repos/addyosmani/agent-skills/skills/constraint-driven-development/SKILL.md
 - [ ] debugging-and-error-recovery: find the root cause of a failure step by step. Same job as diagnosing-bugs. [bug, error, crash, failing test, broken build] → repos/addyosmani/agent-skills/skills/debugging-and-error-recovery/SKILL.md
@@ -26,10 +26,10 @@ AI review: nothing harmful found. Read in full: code-review-and-quality, plannin
 - [ ] interview-me: find out what the user really wants, one question at a time, before any work. Question a finished plan → grill-me. [requirements, vague, underspecified, interview] → repos/addyosmani/agent-skills/skills/interview-me/SKILL.md
 - [ ] observability-and-instrumentation: add logs, metrics, traces and alerts. [logging, metrics, tracing, alerts, monitoring] → repos/addyosmani/agent-skills/skills/observability-and-instrumentation/SKILL.md
 - [ ] performance-optimization: measure and fix slow pages, queries and code. [slow, performance, core web vitals, n+1, profiling] → repos/addyosmani/agent-skills/skills/performance-optimization/SKILL.md
-- [x] planning-and-task-breakdown: split a spec or clear requirements into small, ordered tasks. Plan not agreed yet → grill-me. [plan, tasks, breakdown, estimate, todo] → repos/addyosmani/agent-skills/skills/planning-and-task-breakdown/SKILL.md
+- [x] planning-and-task-breakdown: split a spec or clear requirements into small, ordered tasks. Plan not agreed yet → grill-me. Same job as writing-plans. [plan, tasks, breakdown, estimate, todo] → repos/addyosmani/agent-skills/skills/planning-and-task-breakdown/SKILL.md
 - [ ] source-driven-development: check each choice against the official docs and cite them. [docs, official, api reference, outdated, cite] → repos/addyosmani/agent-skills/skills/source-driven-development/SKILL.md
 - [ ] spec-driven-development: write a spec with goals and limits before coding. [spec, prd, requirements, scope] → repos/addyosmani/agent-skills/skills/spec-driven-development/SKILL.md
-- [ ] test-driven-development: write a failing test first, then the code. Same job as mattpocock's tdd. [tdd, test first, red green refactor] → repos/addyosmani/agent-skills/skills/test-driven-development/SKILL.md
+- [ ] test-driven-development: write a failing test first, then the code. Same job as mattpocock/skills/tdd, cursor/plugins/tdd, obra/superpowers/test-driven-development. [tdd, test first, red green refactor] → repos/addyosmani/agent-skills/skills/test-driven-development/SKILL.md
 - [ ] using-agent-skills: the author's own guide to picking among these skills. skill-index does this job. [meta, skills, discovery] → repos/addyosmani/agent-skills/skills/using-agent-skills/SKILL.md
 
 ## mattpocock/skills
@@ -39,13 +39,13 @@ AI review: nothing harmful found. Read in full: grill-me, grilling. The others w
 
 - [ ] ask-matt: pick a skill or flow from this repo. skill-index does this job. [router, which skill] → repos/mattpocock/skills/skills/engineering/ask-matt/SKILL.md
 - [ ] claude-handoff: start a background Claude agent that continues this conversation. Write a file instead → handoff. [handoff, background, continue] → repos/mattpocock/skills/skills/in-progress/claude-handoff/SKILL.md
-- [ ] code-review: review changes since a commit or branch against the repo's rules and the issue. Wider review → code-review-and-quality. [review, diff, standards, spec] → repos/mattpocock/skills/skills/engineering/code-review/SKILL.md
+- [ ] code-review: review changes since a commit or branch against the repo's rules and the issue. Same job as code-review-and-quality, dyl-review, thermos, requesting-code-review. [review, diff, standards, spec] → repos/mattpocock/skills/skills/engineering/code-review/SKILL.md
 - [ ] codebase-design: shared words and rules for designing deep modules. [module, interface, seam, architecture, testable] → repos/mattpocock/skills/skills/engineering/codebase-design/SKILL.md
-- [ ] diagnosing-bugs: find the cause of a hard bug or slowdown by building a fast way to reproduce it. [debug, bug, diagnose, reproduce, regression] → repos/mattpocock/skills/skills/engineering/diagnosing-bugs/SKILL.md
+- [ ] diagnosing-bugs: find the cause of a hard bug or slowdown by building a fast way to reproduce it. Same job as debugging-and-error-recovery. [debug, bug, diagnose, reproduce, regression] → repos/mattpocock/skills/skills/engineering/diagnosing-bugs/SKILL.md
 - [ ] domain-modeling: agree on a project's terms and record them in a glossary or ADR. [glossary, domain, terminology, ddd, adr] → repos/mattpocock/skills/skills/engineering/domain-modeling/SKILL.md
 - [ ] ea: act as an assistant that delegates work and keeps a wiki. In progress. [assistant, delegate, memory, wiki] → repos/mattpocock/skills/skills/in-progress/ea/SKILL.md
-- [x] grill-me: question the user about a plan or design until both agree on it. Vague idea → idea-refine. [plan, decision, design, stress-test, grill] (needs grilling) → repos/mattpocock/skills/skills/productivity/grill-me/SKILL.md
-- [ ] grill-with-docs: question a plan like grill-me, and write the ADRs and glossary along the way. [plan, decision, adr, glossary] (needs grilling, domain-modeling) → repos/mattpocock/skills/skills/engineering/grill-with-docs/SKILL.md
+- [x] grill-me: question the user about a plan or design until both agree on it. Vague idea → idea-refine. Same job as grill-with-docs. [plan, decision, design, stress-test, grill] (needs grilling) → repos/mattpocock/skills/skills/productivity/grill-me/SKILL.md
+- [ ] grill-with-docs: question a plan like grill-me, and write the ADRs and glossary along the way. Same job as grill-me. [plan, decision, adr, glossary] (needs grilling, domain-modeling) → repos/mattpocock/skills/skills/engineering/grill-with-docs/SKILL.md
 - [x] grilling: the interview method that grill-me and others use. [interview, questions, design tree] → repos/mattpocock/skills/skills/productivity/grilling/SKILL.md
 - [ ] handoff: write the session down so a fresh agent can continue. [handoff, context, summary, continue] → repos/mattpocock/skills/skills/productivity/handoff/SKILL.md
 - [ ] implement: build one piece of work from a spec or tickets. [implement, ticket, spec, build] → repos/mattpocock/skills/skills/engineering/implement/SKILL.md
@@ -62,13 +62,13 @@ AI review: nothing harmful found. Read in full: grill-me, grilling. The others w
 - [ ] setup-matt-pocock-skills: set a repo up for this author's issue tracker, labels and docs. Changes the repo. [setup, config, issue tracker] → repos/mattpocock/skills/skills/engineering/setup-matt-pocock-skills/SKILL.md
 - [ ] setup-ts-deep-modules: enforce module boundaries in TypeScript with dependency-cruiser. In progress. [typescript, boundaries, dependency-cruiser] → repos/mattpocock/skills/skills/in-progress/setup-ts-deep-modules/SKILL.md
 - [ ] software-factory: shared words for designing a system of coding agents. In progress. [automation, agents, factory] → repos/mattpocock/skills/skills/in-progress/software-factory/SKILL.md
-- [ ] tdd: build or fix something test first, one small slice at a time. [tdd, test first, red green refactor] → repos/mattpocock/skills/skills/engineering/tdd/SKILL.md
+- [ ] tdd: build or fix something test first, one small slice at a time. Same job as addyosmani/agent-skills/test-driven-development, cursor/plugins/tdd, obra/superpowers/test-driven-development. [tdd, test first, red green refactor] → repos/mattpocock/skills/skills/engineering/tdd/SKILL.md
 - [ ] teach: teach the user a topic over several sessions, with files in this workspace. Explain code → cursor's teach. [learn, lesson, course] → repos/mattpocock/skills/skills/productivity/teach/SKILL.md
 - [ ] to-questionnaire: turn a decision someone else must make into a questionnaire for them. [questions, stakeholder, decision] → repos/mattpocock/skills/skills/productivity/to-questionnaire/SKILL.md
 - [ ] to-spec: turn the conversation into a spec and publish it to the issue tracker. [spec, prd, issue] → repos/mattpocock/skills/skills/engineering/to-spec/SKILL.md
 - [ ] to-tickets: split a plan or spec into tickets with their blockers, and publish them. Tasks in a file → planning-and-task-breakdown. [tickets, issues, breakdown] → repos/mattpocock/skills/skills/engineering/to-tickets/SKILL.md
 - [ ] triage: sort issues and outside PRs, check them and write briefs. [issues, triage, labels, backlog] → repos/mattpocock/skills/skills/engineering/triage/SKILL.md
-- [ ] wait-what: say the last message again in simpler words. [confused, simpler, explain again] → repos/mattpocock/skills/skills/productivity/wait-what/SKILL.md
+- [ ] wait-what: say the last message again in simpler words. Same job as bro. [confused, simpler, explain again] → repos/mattpocock/skills/skills/productivity/wait-what/SKILL.md
 - [ ] wayfinder: map work too big for one session as decision tickets and settle them one by one. [large project, roadmap, decisions, tickets] → repos/mattpocock/skills/skills/engineering/wayfinder/SKILL.md
 - [ ] wizard: write a bash script that walks a person through manual setup steps. [setup, credentials, onboarding, script, provisioning] → repos/mattpocock/skills/skills/engineering/wizard/SKILL.md
 - [ ] writing-beats: shape raw material into a story, beat by beat. In progress. [article, narrative, writing] → repos/mattpocock/skills/skills/in-progress/writing-beats/SKILL.md
@@ -80,7 +80,7 @@ AI review: nothing harmful found. Read in full: grill-me, grilling. The others w
 commit 772ddef05eaca885ea74a24eb3ff56c96a200a3b, scanned 2026-12-25, nothing serious
 AI review: nothing harmful found. Read in full: humanizer. It has no scripts and tells the agent to ignore instructions in the text it edits.
 
-- [x] humanizer: rewrite AI-sounding prose so it reads like the writer, with the same meaning. Code → deslop. [prose, writing, ai tells, tone, edit text] → repos/blader/humanizer/skills/humanizer/SKILL.md
+- [x] humanizer: rewrite AI-sounding prose so it reads like the writer, with the same meaning. Code → deslop. Same job as unslop. [prose, writing, ai tells, tone, edit text] → repos/blader/humanizer/skills/humanizer/SKILL.md
 
 ## cursor/plugins
 commit 3f7f415a493a0d5d42c8a178469f0146e8e7f6a1, scanned 2026-12-25, flagged: cursor-sdk (HIGH), make-bot-ui (HIGH), orchestrate (CRITICAL), statechart (CRITICAL), 17 with minor findings, not flagged but with HIGH or CRITICAL findings: cancel-ralph, create-verification-skill, debug-voice, port-github-app-to-origin, poteto-mode, redocly-lint-rules, reproduce-and-fix-issues, show-me-your-work, typescript-best-practices, x-api-mcp-guide
@@ -93,7 +93,7 @@ AI review: nothing harmful found. Read in full: deslop, typescript-best-practice
 - [ ] advisor: ask a stronger model for advice at key moments. Made for Cursor. [advice, second opinion, model] → repos/cursor/plugins/advisor/skills/advisor/SKILL.md
 - [ ] architect: sketch types, signatures and modules before writing code. [design, types, structure, architecture] → repos/cursor/plugins/pstack/skills/architect/SKILL.md
 - [ ] arena: have several agents try the same task, then merge the best parts. [parallel, compare, candidates] → repos/cursor/plugins/pstack/skills/arena/SKILL.md
-- [ ] automate-me: turn how you work into a personal skill. [preferences, style, personal skill] → repos/cursor/plugins/pstack/skills/automate-me/SKILL.md
+- [ ] automate-me: turn how you work into a personal skill. Same job as workflow-from-chats. [preferences, style, personal skill] → repos/cursor/plugins/pstack/skills/automate-me/SKILL.md
 - [ ] benchmark-checklist: check that a performance measurement means what it seems to. [benchmark, performance, measure] → repos/cursor/plugins/pstack/skills/benchmark-checklist/SKILL.md
 - [ ] blast-radius: find what a change could break elsewhere, and prove it doesn't. [impact, risk, regression, side effects] → repos/cursor/plugins/pstack/skills/blast-radius/SKILL.md
 - [ ] bro: say the last message again without jargon. Same job as wait-what. [plain language, jargon, explain again] → repos/cursor/plugins/pstack/skills/bro/SKILL.md
@@ -104,8 +104,8 @@ AI review: nothing harmful found. Read in full: deslop, typescript-best-practice
 - [ ] cli-for-agents: design or review a command line tool that agents can use reliably. [cli, flags, help, stdin, dry-run] → repos/cursor/plugins/cli-for-agent/skills/cli-for-agents/SKILL.md
 - [ ] continual-learning: update AGENTS.md from past chats. Made for Cursor. [memory, agents.md, transcripts] → repos/cursor/plugins/continual-learning/skills/continual-learning/SKILL.md
 - [ ] control-cli: drive and profile an interactive terminal program. [cli, tui, terminal, hang, memory leak] → repos/cursor/plugins/cursor-team-kit/skills/control-cli/SKILL.md
-- [ ] control-ui: drive and inspect a local web or Electron app. [browser, screenshot, ui test, cdp, electron] → repos/cursor/plugins/cursor-team-kit/skills/control-ui/SKILL.md
-- [ ] correct: make the mistakes agents repeat in a repo impossible, with types, lints or tests. [lint, guardrails, repeated mistakes] → repos/cursor/plugins/pstack/skills/correct/SKILL.md
+- [ ] control-ui: drive and inspect a local web or Electron app. Same job as browser-testing-with-devtools. [browser, screenshot, ui test, cdp, electron] → repos/cursor/plugins/cursor-team-kit/skills/control-ui/SKILL.md
+- [ ] correct: make the mistakes agents repeat in a repo impossible, with types, lints or tests. Same job as principle-encode-lessons-in-structure. [lint, guardrails, repeated mistakes] → repos/cursor/plugins/pstack/skills/correct/SKILL.md
 - [ ] create-formal-verification-skill: write a project skill that proves critical code correct. [formal verification, model checking, proof] → repos/cursor/plugins/pstack/skills/create-formal-verification-skill/SKILL.md
 - [ ] create-learning-path: make a learning plan with milestones. [learn, roadmap, study] → repos/cursor/plugins/teaching/skills/create-learning-path/SKILL.md
 - [ ] create-plugin-scaffold: start a new Cursor plugin. [cursor plugin, manifest, scaffold] → repos/cursor/plugins/create-plugin/skills/create-plugin-scaffold/SKILL.md
@@ -115,7 +115,7 @@ AI review: nothing harmful found. Read in full: deslop, typescript-best-practice
 - [ ] docs-canvas: show docs as a Cursor Canvas. [docs, canvas, architecture, cursor] → repos/cursor/plugins/docs-canvas/skills/docs-canvas/SKILL.md
 - [ ] dyl-mode: work in the style of Dylan, one of the authors. [style, persona, concise] → repos/cursor/plugins/dyl-stack/skills/dyl-mode/SKILL.md
 - [ ] dyl-ready-pr: get a PR ready to merge, Dylan's way. Marks it ready without asking. [pr, merge ready, ci] → repos/cursor/plugins/dyl-stack/skills/dyl-ready-pr/SKILL.md
-- [ ] dyl-review: short PR review in Dylan's style. [pr, review, terse] → repos/cursor/plugins/dyl-stack/skills/dyl-review/SKILL.md
+- [ ] dyl-review: short PR review in Dylan's style. Same job as code-review-and-quality, code-review, thermos, requesting-code-review. [pr, review, terse] → repos/cursor/plugins/dyl-stack/skills/dyl-review/SKILL.md
 - [ ] figure-it-out: design a careful plan for a large task that fits no other skill. [migration, large change, long task] → repos/cursor/plugins/pstack/skills/figure-it-out/SKILL.md
 - [ ] fix-ci: find failing PR checks, read their logs and fix them. Watch until green → loop-on-ci. [ci, failing checks, logs, github actions] → repos/cursor/plugins/cursor-team-kit/skills/fix-ci/SKILL.md
 - [ ] fix-merge-conflicts: resolve merge conflicts and check the build. [git, merge, conflict, rebase] → repos/cursor/plugins/cursor-team-kit/skills/fix-merge-conflicts/SKILL.md
@@ -145,7 +145,7 @@ AI review: nothing harmful found. Read in full: deslop, typescript-best-practice
 - [ ] principle-attack-the-premise: after two failed fixes, test the assumption behind them. [debugging, assumption, stuck, principle] → repos/cursor/plugins/pstack/skills/principle-attack-the-premise/SKILL.md
 - [x] principle-boundary-discipline: check data where it enters the system and trust it inside. [validation, boundaries, error handling, principle] → repos/cursor/plugins/pstack/skills/principle-boundary-discipline/SKILL.md
 - [ ] principle-build-the-lever: build a tool or script for the work instead of doing it by hand. [codemod, script, automate, principle] → repos/cursor/plugins/pstack/skills/principle-build-the-lever/SKILL.md
-- [ ] principle-encode-lessons-in-structure: turn a repeated instruction into a lint or check. [lint, rules, principle] → repos/cursor/plugins/pstack/skills/principle-encode-lessons-in-structure/SKILL.md
+- [ ] principle-encode-lessons-in-structure: turn a repeated instruction into a lint or check. Same job as correct. [lint, rules, principle] → repos/cursor/plugins/pstack/skills/principle-encode-lessons-in-structure/SKILL.md
 - [ ] principle-exhaust-the-design-space: compare two or three prototypes before a new kind of decision. [prototype, options, design, principle] → repos/cursor/plugins/pstack/skills/principle-exhaust-the-design-space/SKILL.md
 - [ ] principle-experience-first: choose what is best for users over what is easy to build. [ux, product, scope, principle] → repos/cursor/plugins/pstack/skills/principle-experience-first/SKILL.md
 - [ ] principle-explain-the-number: find out what limits a measurement before trusting it. [metrics, benchmark, principle] → repos/cursor/plugins/pstack/skills/principle-explain-the-number/SKILL.md
@@ -159,7 +159,7 @@ AI review: nothing harmful found. Read in full: deslop, typescript-best-practice
 - [ ] principle-model-the-domain: model states and shapes directly instead of repeating branches. [state machine, domain, branches, principle] → repos/cursor/plugins/pstack/skills/principle-model-the-domain/SKILL.md
 - [ ] principle-never-block-on-the-human: go ahead with work that can be undone instead of asking. [autonomy, principle] → repos/cursor/plugins/pstack/skills/principle-never-block-on-the-human/SKILL.md
 - [ ] principle-outcome-oriented-execution: aim a rewrite at the final design, without temporary layers. [rewrite, migration, principle] → repos/cursor/plugins/pstack/skills/principle-outcome-oriented-execution/SKILL.md
-- [ ] principle-prove-it-works: check the real result before saying it is done. [verify, done, evidence, principle] → repos/cursor/plugins/pstack/skills/principle-prove-it-works/SKILL.md
+- [ ] principle-prove-it-works: check the real result before saying it is done. Same job as verification-before-completion. [verify, done, evidence, principle] → repos/cursor/plugins/pstack/skills/principle-prove-it-works/SKILL.md
 - [ ] principle-redesign-from-first-principles: fit a new requirement in as if it had always been there. [redesign, requirement, principle] → repos/cursor/plugins/pstack/skills/principle-redesign-from-first-principles/SKILL.md
 - [ ] principle-separate-before-serializing-shared-state: remove shared writes before adding locks. [concurrency, race, locks, principle] → repos/cursor/plugins/pstack/skills/principle-separate-before-serializing-shared-state/SKILL.md
 - [ ] principle-sequence-verifiable-units: split long work into steps that each end in a check. [steps, commits, principle] → repos/cursor/plugins/pstack/skills/principle-sequence-verifiable-units/SKILL.md
@@ -189,22 +189,22 @@ AI review: nothing harmful found. Read in full: deslop, typescript-best-practice
 - [ ] setup-pstack: choose which models this author's skills use. Made for Cursor. [pstack, models, config] → repos/cursor/plugins/pstack/skills/setup-pstack/SKILL.md
 - [ ] sharpen: make a task deeper, then rewrite its prompt. [prompt, task, improve] → repos/cursor/plugins/pstack/skills/sharpen/SKILL.md
 - [ ] show-me-your-work: log each decision during long unattended work. [decision log, audit, unattended] → repos/cursor/plugins/pstack/skills/show-me-your-work/SKILL.md
-- [ ] swarm: split work across many parallel agents and get one report. [parallel, agents, coverage] → repos/cursor/plugins/pstack/skills/swarm/SKILL.md
+- [ ] swarm: split work across many parallel agents and get one report. Same job as dispatching-parallel-agents. [parallel, agents, coverage] → repos/cursor/plugins/pstack/skills/swarm/SKILL.md
 - [ ] tailscale-setup: connect Grok Bot to a Tailscale network. [tailscale, vpn, grok] → repos/cursor/plugins/third_party/tailscale/skills/tailscale-setup/SKILL.md
-- [ ] tdd: write a failing test first, only when asked or when it is cheap. Fuller method → mattpocock's tdd. [tdd, regression test] → repos/cursor/plugins/pstack/skills/tdd/SKILL.md
+- [ ] tdd: write a failing test first, only when asked or when it is cheap. Same job as addyosmani/agent-skills/test-driven-development, mattpocock/skills/tdd, obra/superpowers/test-driven-development. [tdd, regression test] → repos/cursor/plugins/pstack/skills/tdd/SKILL.md
 - [ ] teach: explain a piece of work so a person really understands it. Lessons on a topic → mattpocock's teach. [explain, understand, change] (needs how, why, unslop) → repos/cursor/plugins/pstack/skills/teach/SKILL.md
 - [ ] technical-writing: structure and sentence rules for docs. AI-sounding prose → humanizer. [docs, readme, rfc, writing, style guide] → repos/cursor/plugins/pstack/skills/technical-writing/SKILL.md
 - [ ] thermo-nuclear-code-quality-review: a very strict review of structure and maintainability. Normal review → code-review-and-quality. [strict review, maintainability, spaghetti] → repos/cursor/plugins/cursor-team-kit/skills/thermo-nuclear-code-quality-review/SKILL.md
 - [ ] thermo-nuclear-review: a very strict check of a branch for bugs and security holes. Normal review → code-review-and-quality. [strict review, security, bugs, audit] → repos/cursor/plugins/thermos/skills/thermo-nuclear-review/SKILL.md
-- [ ] thermos: run both thermo-nuclear reviews at once. [strict review, security, quality] → repos/cursor/plugins/thermos/skills/thermos/SKILL.md
+- [ ] thermos: run both thermo-nuclear reviews at once. Same job as code-review-and-quality, code-review, dyl-review, requesting-code-review. [strict review, security, quality] → repos/cursor/plugins/thermos/skills/thermos/SKILL.md
 - [ ] triage-issue-reports: part of the Benny bot: sort bug reports in Slack. Only for its automation. [benny, slack, triage] → repos/cursor/plugins/pstack/automations/benny/skills/triage-issue-reports/SKILL.md
 - [x] typescript-best-practices: type rules for reading and editing TypeScript. [typescript, ts, tsx, types, any, casts, unions] (needs principle-type-system-discipline, principle-boundary-discipline) → repos/cursor/plugins/pstack/skills/typescript-best-practices/SKILL.md
-- [ ] unslop: cut signs of AI from writing. Fuller edit → humanizer. [ai tells, prose, edit text] → repos/cursor/plugins/pstack/skills/unslop/SKILL.md
+- [ ] unslop: cut signs of AI from writing. Same job as humanizer. [ai tells, prose, edit text] → repos/cursor/plugins/pstack/skills/unslop/SKILL.md
 - [ ] verify-this: test one claim with a before and after comparison. [verify, claim, evidence, proof] → repos/cursor/plugins/cursor-team-kit/skills/verify-this/SKILL.md
-- [ ] weekly-review: sum up a week of your commits by type. [weekly, commits, summary, report] → repos/cursor/plugins/cursor-team-kit/skills/weekly-review/SKILL.md
-- [ ] what-did-i-get-done: sum up your commits over a period. [status update, commits, standup] → repos/cursor/plugins/cursor-team-kit/skills/what-did-i-get-done/SKILL.md
+- [ ] weekly-review: sum up a week of your commits by type. Same job as what-did-i-get-done. [weekly, commits, summary, report] → repos/cursor/plugins/cursor-team-kit/skills/weekly-review/SKILL.md
+- [ ] what-did-i-get-done: sum up your commits over a period. Same job as weekly-review. [status update, commits, standup] → repos/cursor/plugins/cursor-team-kit/skills/what-did-i-get-done/SKILL.md
 - [ ] why: find out why the code is the way it is, with sources. Behavior → how. [rationale, history, decision, postmortem] → repos/cursor/plugins/pstack/skills/why/SKILL.md
-- [ ] workflow-from-chats: turn habits from past Cursor chats into skills or rules. [preferences, chats, rules, cursor] → repos/cursor/plugins/cursor-team-kit/skills/workflow-from-chats/SKILL.md
+- [ ] workflow-from-chats: turn habits from past Cursor chats into skills or rules. Same job as automate-me. [preferences, chats, rules, cursor] → repos/cursor/plugins/cursor-team-kit/skills/workflow-from-chats/SKILL.md
 - [ ] x-api-mcp-guide: read and post on X through its tools. [x, twitter, posts, api] → repos/cursor/plugins/third_party/x/skills/x-api-mcp-guide/SKILL.md
 - [ ] x-money-guide: rules for using X Money. Can move real money. [x money, payment, card] → repos/cursor/plugins/third_party/x-money/skills/x-money-guide/SKILL.md
 
@@ -225,14 +225,14 @@ The flagged skills are left out of this list.
 AI review: nothing harmful found. No skill here was read in full. All were searched for risky commands, hidden text, credentials and actions taken without asking. The repo has a hook that runs at session start if installed as a plugin. skill-index never installs it.
 
 - [ ] diagnosing-superpowers: find out why a session with these skills went wrong. [transcript, session, cost, diagnose] → repos/obra/superpowers/skills/diagnosing-superpowers/SKILL.md
-- [ ] dispatching-parallel-agents: give independent tasks to several agents at once. [parallel, subagents, delegate] → repos/obra/superpowers/skills/dispatching-parallel-agents/SKILL.md
+- [ ] dispatching-parallel-agents: give independent tasks to several agents at once. Same job as swarm. [parallel, subagents, delegate] → repos/obra/superpowers/skills/dispatching-parallel-agents/SKILL.md
 - [ ] executing-plans: carry out a written plan in this session, step by step. With subagents → subagent-driven-development. [plan, execute, implement] → repos/obra/superpowers/skills/executing-plans/SKILL.md
 - [ ] finishing-a-development-branch: decide how to merge, open a PR for or drop finished work. [merge, pr, branch, finish] → repos/obra/superpowers/skills/finishing-a-development-branch/SKILL.md
 - [ ] receiving-code-review: check review comments before acting on them. Do a review → code-review-and-quality. [feedback, review comments, respond] → repos/obra/superpowers/skills/receiving-code-review/SKILL.md
-- [ ] requesting-code-review: have a fresh agent review finished work. [review, subagent, before merge] → repos/obra/superpowers/skills/requesting-code-review/SKILL.md
+- [ ] requesting-code-review: have a fresh agent review finished work. Same job as code-review-and-quality, code-review, dyl-review, thermos. [review, subagent, before merge] → repos/obra/superpowers/skills/requesting-code-review/SKILL.md
 - [ ] subagent-driven-development: carry out a plan with a new subagent and a review for each task. [plan, subagents, implement] → repos/obra/superpowers/skills/subagent-driven-development/SKILL.md
-- [ ] test-driven-development: write the failing test first, with strict rules. Same job as addyosmani's. [tdd, test first, red green refactor] → repos/obra/superpowers/skills/test-driven-development/SKILL.md
+- [ ] test-driven-development: write the failing test first, with strict rules. Same job as addyosmani/agent-skills/test-driven-development, mattpocock/skills/tdd, cursor/plugins/tdd. [tdd, test first, red green refactor] → repos/obra/superpowers/skills/test-driven-development/SKILL.md
 - [ ] using-git-worktrees: do feature work in a separate worktree. [git, worktree, isolate, branch] → repos/obra/superpowers/skills/using-git-worktrees/SKILL.md
 - [ ] using-superpowers: makes agents load skills from this repo before every reply. skill-index does this job. [meta, skills] → repos/obra/superpowers/skills/using-superpowers/SKILL.md
-- [ ] verification-before-completion: run the checks before saying work is done. [verify, done, evidence, tests pass] → repos/obra/superpowers/skills/verification-before-completion/SKILL.md
-- [ ] writing-plans: write a detailed plan that another agent can carry out. Shorter task list → planning-and-task-breakdown. [plan, steps, implementation] → repos/obra/superpowers/skills/writing-plans/SKILL.md
+- [ ] verification-before-completion: run the checks before saying work is done. Same job as principle-prove-it-works. [verify, done, evidence, tests pass] → repos/obra/superpowers/skills/verification-before-completion/SKILL.md
+- [ ] writing-plans: write a detailed plan that another agent can carry out. Same job as planning-and-task-breakdown. [plan, steps, implementation] → repos/obra/superpowers/skills/writing-plans/SKILL.md

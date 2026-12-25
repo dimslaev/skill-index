@@ -10,8 +10,8 @@ FILES = (".claude/CLAUDE.md", ".pi/agent/AGENTS.md", ".freehand/AGENTS.md")
 
 
 class Install(ProjectCase):
-    def test_sets_up_every_agent_and_the_personal_repo(self):
-        old = self.remote("good/tools", {"tidy": "A newer version."})
+    def test_sets_up_every_agent_and_your_choices(self):
+        self.remote("good/tools", {"tidy": "A newer version."})
         self.install()
         for folder in LINKS:
             self.assertEqual((self.home / folder / "skill-index").resolve(), self.project / "skill")
@@ -22,8 +22,9 @@ class Install(ProjectCase):
         self.assertIn("- github.com/good/tools\n- github.com/fine/words\n", (self.personal / "authors.md").read_text())
         # the recorded commit, not the newest one
         self.assertIn("Tidy up.", (self.personal / "repos/good/tools/skills/tidy/SKILL.md").read_text())
-        self.assertNotIn(old, self.git("submodule", "status"))
         self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertEqual(self.git("ls-files", "personal").splitlines(), ["personal/authors.md", "personal/catalog.md"])
+        self.assertEqual(self.git("log", "-1", "--format=%s"), "install")
 
     def test_running_it_twice_changes_nothing(self):
         self.install()

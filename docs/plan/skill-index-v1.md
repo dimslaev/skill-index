@@ -59,18 +59,18 @@ The rules are in `.claude/skills/run-plan/SKILL.md`.
 - The AI review read the nine skills that are on. The rest were searched for risky patterns, and each section says so.
 - Install links and writes instruction files for all four agents, also those not installed yet, so a later install just works.
 - Without a terminal, `install.sh` changes nothing outside the project unless you add `--yes`.
-- Prompt test, Claude Code: 14, 15, 15, 15 and, after the review fixes, 14 of 15. Prompt 14 is unreliable: in repeats the agent often picked `code-review-and-quality` without asking. The first run's one failure was the judge's: the agent opened the file with `cd` and a short path, which now counts. OpenCode, Pi and Freehand are untested. The prompts were written by the same agent that wrote the catalog, so treat the score as a floor check, not proof.
+- Prompt test, Claude Code: 14, 15, 15, 15 and 14 of 15, with prompt 14 unreliable: the agent often picked `code-review-and-quality` without asking. Since the catalog lines say `Same job as ...`, prompts 14 and 15 passed 10 of 10 times each, and the whole test 15 of 15. The first run's one failure was the judge's: the agent opened the file with `cd` and a short path, which now counts. OpenCode, Pi and Freehand are untested. The prompts were written by the same agent that wrote the catalog, so treat the score as a floor check, not proof.
 - `run_prompts.py --installed` tests your own install, for agents that are only signed in there. The commands for OpenCode, Pi and Freehand are guesses until someone runs them.
-- Turning on a skill from an unscanned commit scans its whole repo, because the commit and scan result belong to the repo.
-- Undo steps back one change at a time and never touches `authors.md`. There is no redo.
+- Turning on a skill from a repo that was added without a scanner scans the whole repo, because the commit and scan result belong to the repo.
+- Undo steps back one change at a time and never touches `authors.md`. It never turns a flagged skill back on. There is no redo.
 - A skill is flagged by its overall scan score, not by its worst finding. HIGH findings below that score are printed in full and named in the catalog. 28 of the 199 default skills have one.
-- Your own skills are on right away, unless the scan flags them when they are first saved. Later edits to them are not scanned. Don't put other people's skills in `mine/`.
+- Your own skills live in a repo of your own, which is added, scanned and updated like any other.
 - When adding or updating, a skill the scanner can't read is flagged HIGH instead of blocking the whole repo. It can't be turned on until a scan works.
 - Added skills show the author's own description, marked as such, until your agent writes one with `index.py describe`.
 - Updating is two steps, show and `--accept COMMIT`, so an agent can show the changes and wait for a yes. Without a scanner nothing can be updated.
 - An update turns off a skill that is now flagged, even if you approved an older version of it.
 - `install.sh` never creates the backup, not even with `--yes`. You say yes to `index.py backup` once.
-- Restore is `./install.sh --restore`. It refuses to replace choices already made on that computer.
+- On a new computer you clone your private copy and run `./install.sh`. There is no separate restore.
 - `templates/` folders are skipped, like `harness/`.
 
 ## What only you can do

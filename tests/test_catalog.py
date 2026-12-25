@@ -23,6 +23,17 @@ class Format(unittest.TestCase):
         self.assertEqual((two.on, two.needs, two.flag, two.text), (False, [], "", "does two (really). One → one. [z]"))
         self.assertTrue(sections[0].scanned)
 
+    def test_other_line_ends_do_not_start_a_new_line(self):
+        odd = self.TEXT.replace("AI review: fine.", "AI review: fine.\u2028## c/d\x85## e/f\r## g/h\x0b")
+        self.assertEqual([s.repo for s in index.parse(odd)[1]], ["a/b"])
+
+    def test_a_section_has_to_be_a_repo_at_a_commit(self):
+        for name in ("mine", "../b", "a/..", "a/b/c", "https://github.com/a/b", "a/b.git", " a/b", ".removed/a", "a/b "):
+            with self.assertRaisesRegex(index.Stop, "line 3 is not a repo", msg=name):
+                index.parse(self.TEXT.replace("## a/b", f"## {name}"))
+        with self.assertRaisesRegex(index.Stop, "no commit"):
+            index.parse("# x\n## a/b\nAI review: fine.\n")
+
     def test_a_bad_line_is_reported(self):
         with self.assertRaisesRegex(index.Stop, "line 3"):
             index.parse("# x\n## a/b\n- [x] broken")
@@ -72,6 +83,30 @@ class Default(unittest.TestCase):
             self.assertEqual(len(names), len(set(names)))
             for skill in section.skills:
                 self.assertTrue(skill.path.startswith(f"repos/{section.repo}/") and skill.path.endswith("/SKILL.md"))
+
+    def test_skills_that_do_the_same_job_name_each_other(self):
+        """`Same job as a, b.` is what makes the agent ask, so every name has to be right, on every line."""
+        by_name, groups = {}, {}
+        for section in self.sections:
+            for skill in section.skills:
+                by_name.setdefault(skill.name, []).append(f"{section.repo}/{skill.name}")
+        for section in self.sections:
+            for skill in section.skills:
+                marks = re.findall(r"\bSame job as (.+?)\. \[", skill.text)
+                self.assertEqual(len(marks), len(re.findall("same job as", skill.text, re.I)), skill.text)
+                if not marks:
+                    continue
+                me, names = f"{section.repo}/{skill.name}", marks[0].split(", ")
+                for name in names:
+                    if "/" in name:
+                        self.assertIn(name, by_name[name.split("/")[2]])
+                    self.assertEqual("/" in name, len(by_name[name.split("/")[-1]]) > 1, name)
+                groups[me] = {me} | {n if "/" in n else by_name[n][0] for n in names}
+        for me, group in groups.items():
+            for other in group:
+                self.assertEqual(groups.get(other), group, f"{me} and {other}")
+        self.assertIn("addyosmani/agent-skills/code-review-and-quality", groups["mattpocock/skills/code-review"])
+        self.assertEqual(len(groups), 31)
 
     def test_the_documented_search_works(self):
         out = subprocess.run("grep -E '^- \\[x\\]' catalog.default.md | grep -iE 'slop|clean'", shell=True,

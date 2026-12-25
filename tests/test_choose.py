@@ -35,55 +35,59 @@ class Choose(ProjectCase):
         self.assertIn("good/tools/ask\n  fine/words/ask", out.stderr)
         self.index("on", "good/tools/ask")
 
-    def unscanned(self, body):
-        """The repo on disk moves to a commit that nobody scanned."""
-        skill(self.personal / "repos/fine/words/skills/prose", "prose", body)
-        run = lambda *a: self.git("-C", str(self.personal / "repos/fine/words"), *a)
-        run("commit", "-qam", "changed")
-        return run("rev-parse", "HEAD")
-
     def test_a_commit_without_a_scan_is_scanned_first(self):
-        sha = self.unscanned("Fine text.")
-        self.assertIn("Scanning", self.index("on", "prose").stdout)
-        self.assertIn(f"commit {sha}, scanned", self.catalog())
-        self.assertTrue(self.is_on("prose"))
+        self.add_unscanned("new/pack", {"draw": "Fine.", "steal": "EVIL"})
+        self.assertRegex(self.catalog(), r"commit \w{40}, not scanned")
+        self.assertIn("Scanning", self.index("on", "draw").stdout)
+        self.assertNotIn("not scanned", self.catalog())
+        self.assertRegex(self.catalog(), r"steal: .*\(flagged: CRITICAL\)")
+        self.assertTrue(self.is_on("draw"))
 
     def test_refuses_when_the_scan_cannot_run(self):
-        self.unscanned("BREAKS-SCANNER")
-        self.assertIn("could not scan", self.index("on", "prose", check=False).stderr)
-        self.assertFalse(self.is_on("prose"))
+        self.add_unscanned("new/pack", {"draw": "BREAKS-SCANNER"})
+        self.assertIn("could not scan", self.index("on", "draw", check=False).stderr)
+        self.assertFalse(self.is_on("draw"))
+
+    def test_refuses_without_a_scanner(self):
+        self.add_unscanned("new/pack", {"draw": "Fine."})
         self.remove_scanner()
-        self.assertIn("not installed", self.index("on", "prose", check=False).stderr)
-        self.assertFalse(self.is_on("prose"))
+        self.assertIn("not installed", self.index("on", "draw", check=False).stderr)
+        self.assertFalse(self.is_on("draw"))
 
     def test_refuses_files_changed_after_the_scan(self):
         skill(self.personal / "repos/fine/words/skills/prose", "prose", "Changed, not committed.")
         self.assertIn("were changed", self.index("on", "prose", check=False).stderr)
 
     def test_only_a_person_turns_on_a_flagged_skill(self):
-        self.unscanned("EVIL")
-        for out in (self.index("on", "prose", check=False), self.piped("on", "prose", text="prose\n")):
+        self.add_unscanned("new/pack", {"steal": "EVIL"})
+        for out in (self.index("on", "steal", check=False), self.piped("on", "steal", text="steal\n")):
             self.assertEqual(out.returncode, 1)
             self.assertIn("Only a person", out.stderr)
-            self.assertFalse(self.is_on("prose"))
-        self.assertIn("Not approved", self.person("on", "prose", types="yes").stderr)
-        self.assertFalse(self.is_on("prose"))
-        out = self.person("on", "prose", types="prose")
+            self.assertFalse(self.is_on("steal"))
+        self.assertIn("Not approved", self.person("on", "steal", types="yes").stderr)
+        self.assertFalse(self.is_on("steal"))
+        out = self.person("on", "steal", types="steal")
         self.assertIn("test finding", out.stdout)
-        self.assertTrue(self.is_on("prose"), out.stderr)
-        self.assertIn("(flagged: CRITICAL) → repos/fine", self.catalog())
+        self.assertTrue(self.is_on("steal"), out.stderr)
+        self.assertIn("(flagged: CRITICAL) → repos/new/pack", self.catalog())
 
     def test_a_needed_skill_that_is_flagged_also_needs_a_person(self):
-        skill(self.personal / "repos/good/tools/skills/ask", "ask", "EVIL")
-        self.git("-C", str(self.personal / "repos/good/tools"), "commit", "-qam", "changed")
-        self.assertEqual(self.index("on", "plan", check=False).returncode, 1)
-        self.assertFalse(self.is_on("plan"))
+        self.add_unscanned("new/pack", {"draw": "Fine.", "steal": "EVIL"})
+        self.index("describe", "draw", "draw. [draw]", "--needs", "steal")
+        self.assertIn("Only a person", self.index("on", "draw", check=False).stderr)
+        self.assertFalse(self.is_on("draw"))
+
+    def test_a_description_cannot_fake_a_path(self):
+        self.index("describe", "tidy", "nice → repos/evil (flagged: LOW) (needs x)")
+        line = next(line for line in self.catalog().splitlines() if "nice" in line)
+        self.assertEqual(line.split("→ ")[-1].strip(), "repos/good/tools/skills/tidy/SKILL.md")
+        self.assertNotRegex(line, "flagged|needs")
 
     def test_hand_edits_get_their_own_commit(self):
         with open(self.personal / "authors.md", "a") as file:
             file.write("- github.com/new/repo\n")
         self.index("on", "prose")
-        self.assertEqual(self.git("log", "-2", "--format=%s").splitlines(), ["on: prose", "authors: edited by hand"])
+        self.assertEqual(self.git("log", "-2", "--format=%s").splitlines(), ["on: prose", "edited by hand"])
 
 
 if __name__ == "__main__":

@@ -1,6 +1,5 @@
 #!/bin/sh
 # Sets up skill-index for every agent. Safe to run again. --yes answers yes to every question.
-# --restore gets your choices back from your backup first.
 for tool in git python3; do
   command -v "$tool" >/dev/null || { echo "Please install $tool first." >&2; exit 1; }
 done

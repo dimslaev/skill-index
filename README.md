@@ -22,27 +22,48 @@ It shows each change outside this folder and asks first. Then start a new agent 
 - "update my skills"
 - "back up my skills"
 
-Your choices live in `personal/`, a separate Git repo that this project ignores. On a new computer, run `./install.sh --restore`.
-
 To add, update or approve skills you also need the scanner, [SkillSpector](https://github.com/NVIDIA/SkillSpector):
 
 ```sh
 uv tool install --python 3.13 git+https://github.com/NVIDIA/skillspector.git@c41a67a
 ```
 
+## Your choices
+
+Your choices are ordinary files in `personal/`, in this same Git repo: which skills are on, your notes and the repos you trust. Every change is one local commit that holds nothing else. The skills themselves are downloaded to `personal/repos/`, which Git ignores.
+
+**Keep a private copy.** Say "back up my skills". With GitHub's `gh` tool signed in, one yes makes a private repo `my-skill-index` on your account and pushes every change to it from then on. Your copy becomes `origin` and this project becomes `upstream`. Without `gh`, it prints the steps. Nothing is pushed before you do this.
+
+**Use it on a new computer.** Clone your private copy instead of this project:
+
+```sh
+git clone https://github.com/YOU/my-skill-index.git skills-index && cd skills-index && ./install.sh
+```
+
+**Get updates of this project.** Your choices stay as they are:
+
+```sh
+git pull --no-rebase upstream main    # origin instead of upstream if you have no private copy
+```
+
+**Write your own skills.** Keep them in a repo of your own, such as `you/my-skills`, with one `skills/<name>/SKILL.md` each. Add its address to `personal/authors.md`, then say "add the repo you/my-skills". After you push a change to it, say "update my skills".
+
+**Several skills for the same job.** You can turn on as many as you like. Their catalog lines say `Same job as ...`, and your agent asks each time which one to use.
+
 ## What keeps you safe, and what doesn't
 
 - Only repos in `personal/authors.md` can be added. You edit that file, never your agent.
-- Every skill from a repo is scanned before it can be turned on. Your own skills are scanned when they are first saved, if the scanner is installed. An overall score of HIGH or CRITICAL flags it, and then only you can turn it on, by typing its name in a terminal. Single HIGH findings below that score are shown, but don't flag it.
+- Every skill is scanned before it can be turned on, also those from your own repo. An overall score of HIGH or CRITICAL flags it, and then only you can turn it on, by typing its name in a terminal. Single HIGH findings below that score are shown, but don't flag it.
 - **A clean scan means little.** Pattern scans miss most attacks, so your agent reads the skills too, and you should trust the author.
 - **The terminal question is a guard, not a wall.** An agent that can run commands as you could fake a terminal or edit the catalog. `skill/SKILL.md` tells agents never to do that.
 - Skills are instructions your agent follows. Turn on only what you use.
+- **Your choices stay private.** `index.py` pushes only to a repo that `gh` says is private, or that you say you checked. It never pushes to this public project. A Git hook also stops a `git push` of your choices to it by hand, unless you already have a `pre-push` hook or your own hooks folder.
 
 ## Agents
 
 | Agent | 15-prompt test |
 |---|---|
-| Claude Code | 14 or 15 of 15. Prompt 14, asking which of two review skills to use, often fails |
+| Claude Code | 15 of 15. Prompts 14 and 15, asking which of two review skills to use, passed 10 of 10 times each |
 | OpenCode | untested |
 | Pi | untested |
 | Freehand | untested |
@@ -57,7 +78,7 @@ An agent needs 12 of 15 to be supported. Test one that is signed in on your comp
 |---|---|
 | install it with one command, for all my agents | [test_install.py](tests/test_install.py) |
 | start with a few good skills already turned on | [test_catalog.py](tests/test_catalog.py) |
-| back up my choices by saying yes once | [test_backup.py](tests/test_backup.py), with a stand-in for GitHub |
+| back up my choices by saying yes once | [test_backup.py](tests/test_backup.py), with a stand-in for GitHub, and [test_project.py](tests/test_project.py) |
 | get everything back on a new computer | [test_backup.py](tests/test_backup.py) |
 | work as usual, and my agent picks the right skill | [prompts 1 to 5 and 8 to 10](tests/prompts.md) |
 | see which skill it is using | [prompts 1 to 7](tests/prompts.md) |
@@ -66,7 +87,7 @@ An agent needs 12 of 15 to be supported. Test one that is signed in on your comp
 | say "show my skills" to see them by repo | [test_choose.py](tests/test_choose.py) |
 | turn a skill on or off by asking | [test_choose.py](tests/test_choose.py) |
 | add a whole repo, then pick from a list | [test_add.py](tests/test_add.py) |
-| write my own skill and use it in every agent | [test_mine.py](tests/test_mine.py) |
+| write my own skill and use it in every agent | [test_own.py](tests/test_own.py) |
 | remove a repo | [test_remove.py](tests/test_remove.py) |
 | only add repos from authors I trust | [test_add.py](tests/test_add.py) |
 | see what the scan and AI review found first | [test_add.py](tests/test_add.py), [test_malicious.py](tests/test_malicious.py). The AI review itself is an instruction in [SKILL.md](skill/SKILL.md), not tested |
@@ -75,9 +96,9 @@ An agent needs 12 of 15 to be supported. Test one that is signed in on your comp
 | keep the old version | [test_update.py](tests/test_update.py) |
 | say "with deslop, never touch tests" and have it remembered | [test_notes_undo.py](tests/test_notes_undo.py) |
 | keep my notes when the original updates | [test_update.py](tests/test_update.py) |
-| undo my last change | [test_notes_undo.py](tests/test_notes_undo.py) |
+| undo my last change | [test_notes_undo.py](tests/test_notes_undo.py), [test_project.py](tests/test_project.py) |
 
-[test_failures.py](tests/test_failures.py) checks that these still hold when a step fails or a repo does something odd.
+[test_failures.py](tests/test_failures.py) checks that these still hold when a step fails or a repo does something odd. [test_project.py](tests/test_project.py) checks that commands never touch other files in the project, and that choices never end up in the public one.
 
 How it works: [architecture](docs/architecture.md) and [glossary](docs/glossary.md).
 
