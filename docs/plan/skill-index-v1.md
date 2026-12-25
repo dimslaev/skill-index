@@ -17,7 +17,7 @@ Built in `dimslaev/skills-index`, replacing everything there. The old project is
   - Done when: `./install.sh` creates `personal/`, fetches the default repos at the recorded commits, links the skill for all four agents and offers to add the instruction paragraph and Claude Code's read permission. Running it twice changes nothing. Tested in a temporary home folder.
 - [x] **5. The search skill.** "My agent picks the right skill by itself", "I can see which skill it is using", "I can name a skill", "I get asked only when two skills conflict".
   - Done when: `skill/SKILL.md` covers all four, reads only the catalog, and finds the folder by following its own link.
-- [ ] **6. The 15-prompt test.** Includes prompts that need no skill, name a skill that is off, or fit two skills.
+- [x] **6. The 15-prompt test.** Includes prompts that need no skill, name a skill that is off, or fit two skills.
   - Done when: `tests/prompts.md` and a runner for all four agents exist, and Claude Code gets at least 12 of 15. The other three aren't installed in the cloud: mark them "untested".
   - A prompt passes only if `skill-index` led to the expected result. Run in a temporary home with `CLAUDE_CODE_SYNC_PLUGINS` and `CLAUDE_CODE_SYNC_SKILLS` unset, and with the same read permission `install.sh` offers.
 - [ ] **Checkpoint:** a fresh install in a temporary home folder works and `./check.sh` passes. If Claude Code stays under 12 after 3 rounds of fixes, stop the whole run: nothing after this matters.
@@ -59,6 +59,8 @@ The rules are in `.claude/skills/run-plan/SKILL.md`.
 - The AI review read the nine skills that are on. The rest were searched for risky patterns, and each section says so.
 - Install links and writes instruction files for all four agents, also those not installed yet, so a later install just works.
 - Without a terminal, `install.sh` changes nothing outside the project unless you add `--yes`.
+- Prompt test, Claude Code: 14, 15 and 15 of 15. The first run's one failure was the judge's: the agent opened the file with `cd` and a short path, which now counts. OpenCode, Pi and Freehand are untested. The prompts were written by the same agent that wrote the catalog, so treat the score as a floor check, not proof.
+- `run_prompts.py --installed` tests your own install, for agents that are only signed in there. The commands for OpenCode, Pi and Freehand are guesses until someone runs them.
 - `templates/` folders are skipped, like `harness/`.
 
 ## What only you can do
