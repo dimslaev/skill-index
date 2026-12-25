@@ -221,6 +221,166 @@ def show_scan(results, warnings):
         print("The scan found nothing. Pattern scans miss most attacks, so this means little.")
 
 
+# --- personal/, a Git repo of its own ----------------------------------------
+
+def git(*args, cwd=None, check=True):
+    """Run Git without hooks, prompts or signing. Returns its output."""
+    options = ["-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", "-c", "advice.detachedHead=false"]
+    done = subprocess.run(["git", *options, *args], cwd=cwd or PERSONAL, capture_output=True, text=True,
+                          errors="replace", stdin=subprocess.DEVNULL, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+    if check and done.returncode:
+        raise Stop(f"git {' '.join(args[:3])} failed:\n{(done.stderr or done.stdout).strip()}")
+    return done.stdout.strip()
+
+
+def commit(message, *paths):
+    """Commit everything in personal/, or only the given paths. Pushes if there is a backup."""
+    git("add", "-A", *(["--", *paths] if paths else []))
+    if not git("diff", "--cached", "--name-only"):
+        return False
+    who = [] if git("config", "user.email", check=False) else [
+        "-c", "user.name=skill-index", "-c", "user.email=skill-index@localhost"]
+    git(*who, "commit", "-q", "-m", message)
+    return True
+
+
+def load():
+    if not CATALOG.exists():
+        raise Stop(f"nothing is installed yet. Run {ROOT / 'install.sh'}")
+    return parse(CATALOG.read_text())
+
+
+def save(head, sections):
+    CATALOG.write_text(render(head, sections))
+
+
+def repo_path(repo):
+    return PERSONAL / "repos" / repo
+
+
+def fetch_repo(repo, sha=""):
+    """Put a repo in place as a submodule, at a commit or at the newest one."""
+    path = repo_path(repo)
+    where = str(path.relative_to(PERSONAL))
+    if not (path / ".git").exists():
+        if git("ls-files", "--", where):
+            git("submodule", "update", "--init", "--depth", "1", "--", where)
+        else:
+            git("submodule", "add", "--force", "--depth", "1", "--", f"https://github.com/{repo}", where)
+    if sha and git("rev-parse", "HEAD", cwd=path) != sha:
+        git("fetch", "-q", "--depth", "1", "origin", sha, cwd=path)
+        git("checkout", "-q", "--detach", sha, cwd=path)
+    git("add", "--", where)
+    return git("rev-parse", "HEAD", cwd=path)
+
+
+# --- install -----------------------------------------------------------------
+
+PARAGRAPH = ("Skills: most are not loaded. Before improvising a multi-step workflow, or in an area where you have "
+             "no loaded skill, use skill-index. If nothing fits, carry on.")
+AUTHORS = """# Repos I trust
+
+Only you edit this file. Agents never do. One exact address per line.
+
+"""
+
+
+def ask(question, yes):
+    if yes:
+        return True
+    if not sys.stdin.isatty():
+        print("  Skipped: run install.sh in a terminal to answer, or add --yes.")
+        return False
+    return input(f"{question} [y/N] ").strip().lower() in ("y", "yes")
+
+
+def create_personal():
+    PERSONAL.mkdir(exist_ok=True)
+    if not (PERSONAL / ".git").exists():
+        git("init", "-q", "-b", "main")
+    if not CATALOG.exists():
+        shutil.copy(ROOT / "catalog.default.md", CATALOG)
+    head, sections = load()
+    authors = PERSONAL / "authors.md"
+    if not authors.exists():
+        authors.write_text(AUTHORS + "".join(f"- github.com/{s.repo}\n" for s in sections if "/" in s.repo))
+    for section in sections:
+        if "/" in section.repo and not (repo_path(section.repo) / ".git").exists():
+            print(f"Fetching {section.repo}")
+            fetch_repo(section.repo, section.commit)
+    commit("install")
+
+
+def link_skill(yes):
+    target = ROOT / "skill"
+    todo = []
+    for folder in (".claude/skills", ".agents/skills", ".freehand/skills"):
+        link = Path.home() / folder / "skill-index"
+        if link.is_symlink() and link.resolve() == target:
+            continue
+        if link.exists() and not link.is_symlink():
+            print(f"! {link} already exists and is not a link. Move it away and run this again.")
+            continue
+        todo.append(link)
+    if not todo:
+        return
+    print("\nLink the skill for Claude Code, OpenCode, Pi and Freehand:")
+    for link in todo:
+        old = f" (now points to {os.readlink(link)})" if link.is_symlink() else ""
+        print(f"  {link} → {target}{old}")
+    if ask("Create these links?", yes):
+        for link in todo:
+            link.parent.mkdir(parents=True, exist_ok=True)
+            link.unlink(missing_ok=True)
+            link.symlink_to(target)
+
+
+def add_paragraph(yes):
+    home = Path.home()
+    files = [home / ".claude/CLAUDE.md", home / ".pi/agent/AGENTS.md", home / ".freehand/AGENTS.md"]
+    # OpenCode reads ~/.claude/CLAUDE.md until this file exists, so it is never created here.
+    opencode = home / ".config/opencode/AGENTS.md"
+    if opencode.exists():
+        files.append(opencode)
+    todo = [f for f in files if not f.exists() or PARAGRAPH not in f.read_text()]
+    if not todo:
+        return
+    print(f"\nTell your agents when to use it, by adding this paragraph:\n  {PARAGRAPH}\nto:")
+    for file in todo:
+        print(f"  {file}{'' if file.exists() else ' (new)'}")
+    if ask("Add it?", yes):
+        for file in todo:
+            file.parent.mkdir(parents=True, exist_ok=True)
+            old = file.read_text().rstrip() if file.exists() else ""
+            file.write_text(f"{old}\n\n{PARAGRAPH}\n" if old else f"{PARAGRAPH}\n")
+
+
+def allow_reading(yes):
+    file = Path.home() / ".claude/settings.json"
+    rule = f"Read(/{ROOT}/**)"
+    try:
+        settings = json.loads(file.read_text()) if file.exists() else {}
+        allowed = settings.setdefault("permissions", {}).setdefault("allow", [])
+        if rule in allowed:
+            return
+        allowed.append(rule)
+    except (ValueError, AttributeError, TypeError):
+        print(f"\n! {file} could not be read as settings. Add {rule} to permissions.allow yourself.")
+        return
+    print(f"\nLet Claude Code read the skills without asking each time:\n  add {rule} to {file}")
+    if ask("Add it?", yes):
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(json.dumps(settings, indent=2, ensure_ascii=False) + "\n")
+
+
+def cmd_install(args):
+    create_personal()
+    link_skill(args.yes)
+    add_paragraph(args.yes)
+    allow_reading(args.yes)
+    print('\nReady. Start a new agent session and say "show my skills".')
+
+
 # --- commands ----------------------------------------------------------------
 
 def cmd_scan(args):
@@ -242,6 +402,8 @@ def main(argv=None):
         sub.set_defaults(run=run)
 
     command("scan", cmd_scan, "scan the skills in a local folder", (["folder"], {}))
+    command("install", cmd_install, "set everything up, safe to run again",
+            (["--yes"], {"action": "store_true", "help": "answer yes to every question"}))
     args = parser.parse_args(argv)
     try:
         args.run(args)

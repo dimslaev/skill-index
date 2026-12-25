@@ -13,7 +13,7 @@ Built in `dimslaev/skills-index`, replacing everything there. The old project is
   - On: `deslop`, `humanizer`, `grill-me`, `code-review-and-quality`, `planning-and-task-breakdown`, `typescript-best-practices`.
   - Also on, because the ones above need them: `grilling`, `type-system-discipline`, and anything else they turn out to need.
   - Done when: `catalog.default.md` has a section per repo with its exact commit, scan result, AI review and one line per skill. Skills with a serious finding are left out and reported, never approved. The rest of their repo stays.
-- [ ] **4. Install.** "I can install it with one command, and all my agents get it."
+- [x] **4. Install.** "I can install it with one command, and all my agents get it."
   - Done when: `./install.sh` creates `personal/`, fetches the default repos at the recorded commits, links the skill for all four agents and offers to add the instruction paragraph and Claude Code's read permission. Running it twice changes nothing. Tested in a temporary home folder.
 - [ ] **5. The search skill.** "My agent picks the right skill by itself", "I can see which skill it is using", "I can name a skill", "I get asked only when two skills conflict".
   - Done when: `skill/SKILL.md` covers all four, reads only the catalog, and finds the folder by following its own link.
@@ -54,9 +54,11 @@ The rules are in `.claude/skills/run-plan/SKILL.md`.
 - Catalog sections use full 40-character commits, because GitHub can't fetch a short one.
 - `type-system-discipline` is called `principle-type-system-discipline` in its repo, so the catalog uses that name. `principle-boundary-discipline` is on too, because `typescript-best-practices` points to it.
 - `code-review-and-quality` mentions `security-and-hardening` for more detail. That skill is flagged CRITICAL and left out. The review skill works without it.
-- 11 skills are left out as HIGH or CRITICAL. They are named in `catalog.default.md`. The other flagged folders from the warm-up were copies.
+- 12 skills are left out as HIGH or CRITICAL. They are named in `catalog.default.md`. The other flagged folders from the warm-up were copies.
 - The cloud blocks `api.osv.dev`, so the scan did not check dependencies for known vulnerabilities.
 - The AI review read the nine skills that are on. The rest were searched for risky patterns, and each section says so.
+- Install links and writes instruction files for all four agents, also those not installed yet, so a later install just works.
+- Without a terminal, `install.sh` changes nothing outside the project unless you add `--yes`.
 - `templates/` folders are skipped, like `harness/`.
 
 ## What only you can do
