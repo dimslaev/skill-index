@@ -15,7 +15,7 @@ Built in `dimslaev/skills-index`, replacing everything there. The old project is
   - Done when: `catalog.default.md` has a section per repo with its exact commit, scan result, AI review and one line per skill. Skills with a serious finding are left out and reported, never approved. The rest of their repo stays.
 - [x] **4. Install.** "I can install it with one command, and all my agents get it."
   - Done when: `./install.sh` creates `personal/`, fetches the default repos at the recorded commits, links the skill for all four agents and offers to add the instruction paragraph and Claude Code's read permission. Running it twice changes nothing. Tested in a temporary home folder.
-- [ ] **5. The search skill.** "My agent picks the right skill by itself", "I can see which skill it is using", "I can name a skill", "I get asked only when two skills conflict".
+- [x] **5. The search skill.** "My agent picks the right skill by itself", "I can see which skill it is using", "I can name a skill", "I get asked only when two skills conflict".
   - Done when: `skill/SKILL.md` covers all four, reads only the catalog, and finds the folder by following its own link.
 - [ ] **6. The 15-prompt test.** Includes prompts that need no skill, name a skill that is off, or fit two skills.
   - Done when: `tests/prompts.md` and a runner for all four agents exist, and Claude Code gets at least 12 of 15. The other three aren't installed in the cloud: mark them "untested".
