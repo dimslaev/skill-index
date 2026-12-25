@@ -6,7 +6,7 @@ Built in `dimslaev/skills-index`, replacing everything there. The old project is
 
 - [x] **1. Clean up the repo.** Delete everything except `PRODUCT.md`, `AGENTS.md`, `CLAUDE.md`, `docs/plan/` and `.claude/skills/run-plan/`.
   - Done when: only those remain, `.gitignore` covers `personal/` and `.DS_Store`, and `v0` still has the old files.
-- [ ] **2. Foundation.** `check.sh`, `docs/architecture.md`, `docs/glossary.md`, five short ADRs (markdown only, whole repos, nested personal repo, when we scan, one section per repo).
+- [x] **2. Foundation.** `check.sh`, `docs/architecture.md`, `docs/glossary.md`, five short ADRs (markdown only, whole repos, nested personal repo, when we scan, one section per repo).
   - Done when: `./check.sh` runs all tests and fails if a test or a doc link is broken.
 - [ ] **3. Default skills, scanned.** "I can start with a few good skills already turned on."
   - Sources: `addyosmani/agent-skills`, `mattpocock/skills`, `blader/humanizer`, `cursor/plugins`, `louisfb01/oreilly-skills`, `obra/superpowers`.
