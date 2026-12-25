@@ -220,6 +220,11 @@ def scan_line(commit, results):
     return f"commit {commit}, scanned {datetime.date.today()}, {outcome}"
 
 
+def warning_line(warnings):
+    more = f", and {len(warnings) - 10} more" if len(warnings) > 10 else ""
+    return f"Warnings: {clean('; '.join(warnings[:10]))}{more}"
+
+
 def show_scan(results, warnings):
     for warning in warnings:
         print(f"! {warning}")
@@ -519,8 +524,7 @@ def cmd_add(args):
     warnings = repo_warnings(repo_path(repo))
     section = Section(repo, [scan_line(sha, results) if scanner else f"commit {sha}, not scanned"])
     if warnings:
-        more = f", and {len(warnings) - 10} more" if len(warnings) > 10 else ""
-        section.info.append(f"Warnings: {clean('; '.join(warnings[:10]))}{more}")
+        section.info.append(warning_line(warnings))
     section.info.append(NO_REVIEW)
     section.skills = [new_skill(repo, n, f, results.get(n, ("",))[0]) for n, f in folders.items()]
     sections.append(section)
@@ -547,6 +551,94 @@ def cmd_remove(args):
     save(head, sections)
     commit(f"remove: {section.repo}")
     print(f"Removed {section.repo}. Your notes for its skills are kept.")
+
+
+def scan_version(section, sha):
+    """(skills, scan results, warnings) of a fetched version, without touching the current one."""
+    cache = PERSONAL / ".git" / f"scan-{sha}.json"
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = Path(tmp).resolve() / "new"
+        path = repo_path(section.repo)
+        git("worktree", "add", "-q", "--detach", str(copy), sha, cwd=path)
+        try:
+            folders = find_skills(copy)
+            if cache.exists():
+                results = json.loads(cache.read_text())
+            else:
+                print(f"Scanning {len(folders)} skills in the new version of {section.repo}")
+                results = scan_folders(folders, strict=False)
+                cache.write_text(json.dumps(results))
+            names = {n: str(f.relative_to(copy)) for n, f in folders.items()}
+            return names, results, repo_warnings(copy)
+        finally:
+            git("worktree", "remove", "--force", str(copy), cwd=path)
+
+
+def show_update(section, sha):
+    path = repo_path(section.repo)
+    names, results, warnings = scan_version(section, sha)
+    show_scan(results, warnings)
+    old = {s.name: s for s in section.skills}
+    for title, found in (("New skills", set(names) - set(old)), ("Removed skills", set(old) - set(names))):
+        if found:
+            print(f"{title}: {', '.join(sorted(found))}")
+    print("\nAll changed files:\n" + git("diff", "--stat=100", section.commit, sha, cwd=path))
+    folders = [str(Path(s.path).parent.relative_to(f"repos/{section.repo}")) for s in section.skills if s.on]
+    diff = git("diff", section.commit, sha, "--", *folders, cwd=path) if folders else ""
+    print("\nChanges in skills that are on:\n" + (diff or "none"))
+    script = f"python3 '{Path(__file__).resolve()}'"
+    print(f"\nNothing has changed yet. Every change: git -C '{path}' diff {section.commit[:12]} {sha[:12]}"
+          f"\nTo accept this version: {script} update {section.repo} --accept {sha}")
+
+
+def accept_update(head, sections, section, sha):
+    path = repo_path(section.repo)
+    if not re.fullmatch(r"[0-9a-f]{40}", sha) or not (PERSONAL / ".git" / f"scan-{sha}.json").exists():
+        raise Stop(f"{sha} was not shown yet. Run update {section.repo} first.")
+    names, results, warnings = scan_version(section, sha)
+    git("checkout", "-q", "--detach", sha, cwd=path)
+    old = {s.name: s for s in section.skills}
+    section.skills = []
+    for name, where in names.items():
+        level = results[name][0]
+        fresh = new_skill(section.repo, name, path / where, level)
+        skill = old.get(name, fresh)
+        skill.path, skill.flag = fresh.path, fresh.flag
+        if skill.on and skill.flag:
+            skill.on = False
+            print(f"! {name} is flagged {level} in this version, so it is off now. Only you can turn it on again.")
+        section.skills.append(skill)
+    for name in sorted(set(old) - set(names)):
+        if old[name].on:
+            print(f"! {name} was on, but the author removed it.")
+    section.info = [scan_line(sha, results)]
+    if warnings:
+        section.info.append(warning_line(warnings))
+    section.info.append(NO_REVIEW)
+    save(head, sections)
+    commit(f"update: {section.repo}")
+    print(f"Updated {section.repo}. To go back to the old version, use undo.")
+
+
+def cmd_update(args):
+    head, sections = load()
+    if args.accept and len(args.repos) != 1:
+        raise Stop("Accept one repo at a time: update owner/repo --accept COMMIT")
+    chosen = [find_section(sections, repo_name(r)) for r in args.repos] or [s for s in sections if "/" in s.repo]
+    if args.accept:
+        accept_update(head, sections, chosen[0], args.accept)
+        return
+    for section in chosen:
+        path = repo_path(section.repo)
+        git("fetch", "-q", "--depth", "1", "origin", "HEAD", cwd=path)
+        sha = git("rev-parse", "FETCH_HEAD", cwd=path)
+        if sha == section.commit:
+            print(f"{section.repo} is up to date.")
+        elif args.check:
+            print(f"{section.repo} has a new version.")
+        else:
+            print(f"\n## {section.repo}: {section.commit[:12]} → {sha[:12]}")
+            show_update(section, sha)
 
 
 def cmd_review(args):
@@ -768,6 +860,10 @@ def main(argv=None):
             (["--needs"], {"metavar": "NAMES", "help": "skills it can't work without, or an empty text for none"}))
     command("add", cmd_add, "add a repo you trust, with all its skills off", (["repo"], {"help": "owner/repo"}))
     command("remove", cmd_remove, "remove a repo, but keep your notes", (["repo"], {"help": "owner/repo"}))
+    command("update", cmd_update, "show what changed in your repos, or accept a version you were shown",
+            (["repos"], {"nargs": "*", "metavar": "repo", "help": "owner/repo, or nothing for all"}),
+            (["--check"], {"action": "store_true", "help": "only say which repos have a new version"}),
+            (["--accept"], {"metavar": "COMMIT", "help": "use this version"}))
     command("review", cmd_review, "record what the AI review of a repo found",
             (["repo"], {}), (["text"], {"nargs": "+"}))
     command("scan", cmd_scan, "scan the skills in a local folder", (["folder"], {}))

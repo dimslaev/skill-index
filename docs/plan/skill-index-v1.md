@@ -38,7 +38,7 @@ Built in `dimslaev/skills-index`, replacing everything there. The old project is
   - Done when: unknown authors are refused before any download, with the line to add to `authors.md`. Findings show before the list of skills, and flagged skills stay off. A missing scanner needs the repo name typed in a terminal. A test shows piped input is refused.
 - [x] **11. Remove a repo.** "I can remove a repo I no longer want."
   - Done when: the repo and its catalog section are gone and its notes remain.
-- [ ] **12. Update.** "I can see what changed", "I can keep the old version."
+- [x] **12. Update.** "I can see what changed", "I can keep the old version."
   - Done when: `update` shows the diff and a new scan first, and saying no changes nothing.
 - [ ] **13. Backup and restore.** "Back up by saying yes once", "get everything back on a new computer."
   - Done when: each change is pushed automatically and a restore gives the same skills and notes. Tested against a local Git repo, since the cloud must not create repos in your account.
@@ -66,6 +66,8 @@ The rules are in `.claude/skills/run-plan/SKILL.md`.
 - Your own skills are on right away and are not scanned, because you wrote them. Don't put other people's skills in `mine/`.
 - When adding or updating, a skill the scanner can't read is flagged HIGH instead of blocking the whole repo. It can't be turned on until a scan works.
 - Added skills show the author's own description, marked as such, until your agent writes one with `index.py describe`.
+- Updating is two steps, show and `--accept COMMIT`, so an agent can show the changes and wait for a yes. Without a scanner nothing can be updated.
+- An update turns off a skill that is now flagged, even if you approved an older version of it.
 - `templates/` folders are skipped, like `harness/`.
 
 ## What only you can do
