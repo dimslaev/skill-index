@@ -63,6 +63,7 @@ The rules are in `.claude/skills/run-plan/SKILL.md`.
 - `run_prompts.py --installed` tests your own install, for agents that are only signed in there. The commands for OpenCode, Pi and Freehand are guesses until someone runs them.
 - Turning on a skill from an unscanned commit scans its whole repo, because the commit and scan result belong to the repo.
 - Undo steps back one change at a time and never touches `authors.md`. There is no redo.
+- A skill is flagged by its overall scan score, not by its worst finding. HIGH findings below that score are printed in full and named in the catalog. 28 of the 199 default skills have one.
 - Your own skills are on right away, unless the scan flags them when they are first saved. Later edits to them are not scanned. Don't put other people's skills in `mine/`.
 - When adding or updating, a skill the scanner can't read is flagged HIGH instead of blocking the whole repo. It can't be turned on until a scan works.
 - Added skills show the author's own description, marked as such, until your agent writes one with `index.py describe`.

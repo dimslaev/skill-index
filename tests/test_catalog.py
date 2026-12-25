@@ -59,6 +59,13 @@ class Default(unittest.TestCase):
             self.assertNotIn("not described yet", skill.text)
             self.assertRegex(skill.text, r"\[.+\]$", skill.name)
 
+    def test_unflagged_high_findings_are_named(self):
+        named = [(section, name) for section in self.sections if index.BELOW in section.info[0]
+                 for name in section.info[0].partition(index.BELOW)[2].split(", ")]
+        self.assertEqual(len(named), 28)
+        for section, name in named:
+            self.assertIn(name, [s.name for s in section.skills])
+
     def test_names_are_unique_per_repo_and_paths_complete(self):
         for section in self.sections:
             names = [s.name for s in section.skills]

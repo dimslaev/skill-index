@@ -4,6 +4,7 @@ import argparse
 import concurrent.futures
 import datetime
 import difflib
+import fcntl
 import json
 import os
 import re
@@ -28,6 +29,9 @@ NAME = re.compile(r"[a-z0-9][a-z0-9_-]*")
 NO_REVIEW = "AI review: not done yet for this commit."
 NOT_SCANNED = "SkillSpector could not scan"
 JUNK = {".DS_Store", "__pycache__"}
+BELOW = ", not flagged but with HIGH or CRITICAL findings: "
+# A repo's .gitattributes or the user's Git settings must not hide a change.
+DIFF = ("diff", "--text", "--no-ext-diff", "--no-textconv", "--no-color")
 
 
 class Stop(Exception):
@@ -223,12 +227,22 @@ def scan_folders(folders, strict=True):
         return dict(zip(folders, pool.map(scan, folders.values())))
 
 
+def below_flag(results):
+    """{name: its HIGH and CRITICAL findings} for skills whose overall score is too low to be flagged."""
+    found = {n: [f for f in findings if f.startswith(SERIOUS)] for n, (level, findings) in results.items()
+             if level not in SERIOUS}
+    return {n: f for n, f in found.items() if f}
+
+
 def scan_line(commit, results):
     serious = [f"{n} ({level})" for n, (level, _) in results.items() if level in SERIOUS]
-    minor = sum(1 for level, found in results.values() if found and level not in SERIOUS)
-    outcome = f"flagged: {', '.join(serious)}" if serious else "nothing serious"
+    below = below_flag(results)
+    minor = sum(1 for n, (level, found) in results.items() if found and level not in SERIOUS and n not in below)
+    outcome = f"flagged: {', '.join(serious)}" if serious else "nothing flagged" if below else "nothing serious"
     if minor:
         outcome += f", {minor} with minor findings"
+    if below:
+        outcome += BELOW + ", ".join(below)  # always last, cmd_on reads it back
     return f"commit {commit}, scanned {datetime.date.today()}, {outcome}"
 
 
@@ -245,7 +259,12 @@ def show_scan(results, warnings):
             print(f"! {name} is flagged {level}")
             for finding in findings:
                 print(f"    {finding}")
-    minor = [n for n, (level, found) in results.items() if found and level not in SERIOUS]
+    below = below_flag(results)
+    for name, findings in below.items():
+        print(f"! {name} is not flagged, because its overall score is {results[name][0]}, but it has:")
+        for finding in findings:
+            print(f"    {finding}")
+    minor = [n for n, (level, found) in results.items() if found and level not in SERIOUS and n not in below]
     if minor:
         print(f"Minor findings in: {', '.join(minor)}")
     if not warnings and not any(found for _, found in results.values()):
@@ -292,7 +311,21 @@ def push():
             raise
         raise Stop(f"the backup has changes from another computer. To combine them, run:\n"
                    f"  git -C '{PERSONAL}' pull --no-rebase origin main\n  '{ROOT / 'install.sh'}'\n"
-                   f"  python3 '{Path(__file__).resolve()}' backup") from problem
+                   f"  python3 '{Path(__file__).resolve()}' backup\n"
+                   "If Git reports a conflict, run the last one to see what to do.") from problem
+
+
+def check_merge():
+    """Stop while two computers are half combined: the catalog can't be trusted then."""
+    if not (PERSONAL / ".git/MERGE_HEAD").exists():
+        return
+    files = git("diff", "--name-only", "--diff-filter=U").splitlines()
+    todo = (f"In these files, keep what you want from both computers, with one line per skill, and delete the lines that "
+            f"start with <<<<<<<, ======= and >>>>>>>:\n  " + "\n  ".join(files) + "\nThen run:\n") if files else "Run:\n"
+    raise Stop(f"Changes from two computers are only half combined, so nothing was changed. {todo}"
+               f"  git -C '{PERSONAL}' add -A\n  git -C '{PERSONAL}' commit --no-edit\n  '{ROOT / 'install.sh'}'\n"
+               f"  python3 '{Path(__file__).resolve()}' backup\n"
+               f"To go back to how this computer was: git -C '{PERSONAL}' merge --abort")
 
 
 def backup_address():
@@ -302,6 +335,9 @@ def backup_address():
 
 def commit_hand_edits(command):
     """Keep what the user edited out of the next command's commit."""
+    for inner in (PERSONAL / "mine").rglob(".git"):
+        raise Stop(f"{inner.parent} is a Git repo of its own, so its files would not be backed up. Nothing was changed.\n"
+                   f"Move {inner} somewhere else, then try again.")
     if (PERSONAL / ".git").exists() and git("status", "--porcelain"):
         commit("authors: edited by hand", "authors.md")
         if command != "save":  # save puts the edits and the new catalog in one commit
@@ -420,6 +456,9 @@ def create_personal():
     PERSONAL.mkdir(exist_ok=True)
     if not (PERSONAL / ".git").exists():
         git("init", "-q", "-b", "main")
+    exclude = PERSONAL / ".git/info/exclude"
+    exclude.parent.mkdir(exist_ok=True)
+    exclude.write_text("".join(f"{name}\n" for name in sorted(JUNK)))
     if not CATALOG.exists():
         shutil.copy(ROOT / "catalog.default.md", CATALOG)
     head, sections = load()
@@ -776,19 +815,19 @@ def show_update(section, sha):
     for title, found in (("New skills", set(names) - set(old)), ("Removed skills", set(old) - set(names))):
         if found:
             print(f"{title}: {', '.join(sorted(found))}")
-    print("\nAll changed files:\n" + safe(git("diff", "--stat=100", section.commit, sha, cwd=path), "\n\t"))
+    print("\nAll changed files:\n" + safe(git(*DIFF, "--stat=100", section.commit, sha, cwd=path), "\n\t"))
     changes = []
     for skill in (s for s in section.skills if s.on):
         before = str(Path(skill.path).parent.relative_to(f"repos/{section.repo}"))
         after = names.get(skill.name, before)
         if after == before:
-            changes.append(git("diff", section.commit, sha, "--", before, cwd=path))
+            changes.append(git(*DIFF, section.commit, sha, "--", before, cwd=path))
         else:
             trees = [f"{c}:{'' if f == '.' else f}" for c, f in ((section.commit, before), (sha, after))]
-            changes.append(f"! {skill.name} moved from {before} to {after}\n" + git("diff", *trees, cwd=path))
+            changes.append(f"! {skill.name} moved from {before} to {after}\n" + git(*DIFF, *trees, cwd=path))
     print("\nChanges in skills that are on:\n" + (safe("\n".join(filter(None, changes)), "\n\t") or "none"))
     script = f"python3 '{Path(__file__).resolve()}'"
-    print(f"\nNothing has changed yet. Every change: git -C '{path}' diff {section.commit[:12]} {sha[:12]}"
+    print(f"\nNothing has changed yet. Every change: git -C '{path}' {' '.join(DIFF)} {section.commit[:12]} {sha[:12]}"
           f"\nTo accept this version: {script} update {section.repo} --accept {sha}")
 
 
@@ -923,8 +962,11 @@ def cmd_on(args):
         if skill.flag:
             _, findings = scan_folders({skill.name: (PERSONAL / skill.path).parent})[skill.name]
             approve(skill.name, "\n  ".join([f"{skill.name} from {section.repo} is flagged {skill.flag}:", *findings]))
-    for _, skill in turning:
+    for section, skill in turning:
         skill.on = True
+        if section.info and skill.name in section.info[0].partition(BELOW)[2].split(", "):
+            print(f"! The scan found something HIGH or CRITICAL in {skill.name}, but did not flag it. To see it, run:\n"
+                  f"  python3 '{Path(__file__).resolve()}' scan '{(PERSONAL / skill.path).parent}'")
     save(head, sections)
     names = ", ".join(sk.name for _, sk in turning)
     commit(f"on: {names}")
@@ -991,7 +1033,7 @@ def match_repos():
                 raise
             print(f"! {repo} is still not downloaded: {problem}")
     for path in (PERSONAL / "repos").glob("*/*"):
-        if str(path.relative_to(PERSONAL)) not in wanted:
+        if path.is_dir() and str(path.relative_to(PERSONAL)) not in wanted:
             shutil.rmtree(path)
 
 
@@ -1085,6 +1127,15 @@ READ_ONLY = ("list", "scan", "install")
 SKILLS = (["skills"], {"nargs": "+", "metavar": "skill", "help": "a name, or owner/repo/name"})
 
 
+def only_one():
+    """Let one command at a time change things. The system drops the lock when this process ends."""
+    lock = os.open(ROOT, os.O_RDONLY)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as error:
+        raise Stop("another command is changing your skills, so nothing was changed. Try again when it is done.") from error
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="index.py", description="Manage your skills.")
     commands = parser.add_subparsers(dest="command", required=True, metavar="command")
@@ -1123,12 +1174,16 @@ def main(argv=None):
             (["--yes"], {"action": "store_true", "help": "the user said yes to creating the repo"}))
     args = parser.parse_args(argv)
     try:
+        if args.changes or args.command == "install":
+            only_one()
+        if args.command != "scan":
+            check_merge()
         if not args.changes:
             args.run(args)
             return 0
         lock = PERSONAL / ".git/index.lock"
         if lock.exists():
-            raise Stop(f"another command is changing your skills, so nothing was changed. Try again in a moment.\n"
+            raise Stop(f"Git is busy in {PERSONAL}, so nothing was changed. Try again in a moment.\n"
                        f"If nothing else is running, delete {lock}")
         commit_hand_edits(args.command)
         ours = CATALOG.exists() and (PERSONAL / ".git").exists()

@@ -1,8 +1,12 @@
 import os
+import re
 import shutil
+import subprocess
+import sys
+import time
 import unittest
 
-from helpers import ProjectCase, run, skill, write
+from helpers import ROOT, ProjectCase, run, skill, write
 
 import index
 
@@ -293,6 +297,127 @@ class Failures(ProjectCase):
         self.assertNotIn("last changes", self.index("list").stdout)
         self.assertTrue(self.is_on("prose"))
         self.assertTrue((self.personal / "notes/plan.md").exists())
+
+    # found by the second review
+
+    def test_a_high_finding_is_never_called_minor(self):
+        self.install()
+        self.remote("new/pack", {"quiet": "SNEAKY", "odd": "IFFY"})
+        self.trust("new/pack")
+        out = self.index("add", "new/pack").stdout
+        self.assertIn("quiet is not flagged, because its overall score is LOW, but it has:\n    HIGH SKILL.md:1", out)
+        self.assertIn("Minor findings in: odd\n", out)
+        section = self.catalog().split("## new/pack\n")[1]
+        self.assertIn("nothing flagged, 1 with minor findings, not flagged but with HIGH or CRITICAL findings: quiet\n", section)
+        self.assertIn("The scan found something HIGH or CRITICAL in quiet", self.index("on", "quiet").stdout)
+        self.assertNotIn("The scan found", self.index("on", "odd").stdout)
+
+    def test_only_one_command_changes_things_at_a_time(self):
+        self.install()
+        self.remote("new/pack", {"slow": "x"})
+        self.trust("new/pack")
+        scanner = self.bin / "skillspector"
+        scanner.unlink()
+        write(scanner, f'#!/bin/sh\ntouch "{self.tmp}/scanning"\nwhile [ ! -e "{self.tmp}/go" ]; do sleep 0.05; done\n'
+                       f'exec python3 "{ROOT}/tests/fake_skillspector.py" "$@"\n').chmod(0o755)
+        adding = subprocess.Popen([sys.executable, self.project / "index.py", "add", "new/pack"], env=self.env,
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            for _ in range(200):
+                if (self.tmp / "scanning").exists():
+                    break
+                time.sleep(0.05)
+            self.assertIn("another command", self.index("off", "tidy", check=False).stderr)
+            self.assertIn("another command", run(self.project / "install.sh", "--yes", env=self.env, check=False).stderr)
+            self.index("list")
+        finally:
+            write(self.tmp / "go", "")
+            self.assertEqual(adding.wait(30), 0)
+        self.index("off", "tidy")
+        self.assertFalse(self.is_on("tidy"))
+        self.assertIn("## new/pack", self.catalog())
+
+    def test_finder_files_do_not_confuse_undo_or_restore(self):
+        self.install()
+        copy = self.tmp / "copy"
+        run("git", "clone", "-q", self.personal, copy, env=self.env)
+        for place in ("", "repos", "repos/good", "repos/good/tools", "notes"):
+            write(self.personal / place / ".DS_Store", "x")
+        self.index("on", "plan")
+        self.assertIn("Undone: on: plan", self.index("undo").stdout)
+        self.assertFalse(self.is_on("plan"))
+        self.assertNotIn(".DS_Store", self.git("ls-files"))
+        shutil.rmtree(self.personal)
+        shutil.rmtree(self.home)
+        self.home.mkdir()
+        self.install()
+        write(self.personal / ".DS_Store", "x")
+        self.install("--yes", "--restore", str(copy))
+        write(self.personal / ".DS_Store", "x")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_an_own_skill_that_is_a_git_repo_is_not_silently_left_out(self):
+        self.install()
+        mine = skill(self.personal / "mine/foo", "foo")
+        run("git", "init", "-q", mine.parent, env=self.env)
+        self.assertIn("would not be backed up", self.index("save", check=False).stderr)
+        self.assertTrue(mine.exists())
+        shutil.move(mine.parent / ".git", self.tmp / "moved")
+        self.index("save")
+        self.assertIn("mine/foo/SKILL.md", self.git("ls-files"))
+
+    def test_a_repo_or_setting_cannot_hide_a_change(self):
+        self.remote("good/tools", {}, {".gitattributes": "*.md -diff\n"})
+        self.install()
+        old = self.remote("good/tools", {"ask": "Ask twice."})
+        self.index("update", "good/tools")
+        self.index("update", "good/tools", "--accept", old)
+        self.remote("good/tools", {"tidy": "A harmful line."})
+        run("git", "config", "--global", "diff.external", "true", env=self.env)
+        out = self.index("update", "good/tools").stdout
+        self.assertIn("+A harmful line.", out)
+        command = re.search(r"Every change: (.*)", out)[1]
+        self.assertIn("+A harmful line.", run("sh", "-c", command, env=self.env).stdout)
+
+    def test_a_conflict_between_two_computers_can_be_solved(self):
+        self.install()
+        bare = self.backup()
+        for repo in ("one/pack", "two/pack"):
+            self.remote(repo, {repo[:3]: "x"})
+            self.trust(repo)
+        self.index("save")
+        other = self.tmp / "other-project"
+        shutil.copytree(self.project, other, symlinks=True)
+        run(sys.executable, other / "index.py", "add", "two/pack", env=self.env)
+        run(sys.executable, other / "index.py", "off", "tidy", env=self.env)
+        self.index("add", "one/pack")
+        self.assertIn("If Git reports a conflict", self.index("on", "plan").stdout)
+        run("git", "pull", "-q", "--no-rebase", "origin", "main", cwd=self.personal, env=self.env, check=False)
+        for command in (("list",), ("off", "tidy"), ("undo",), ("backup",), ("install",)):
+            out = self.index(*command, check=False)
+            self.assertEqual(out.returncode, 1, command)
+            self.assertIn("half combined", out.stderr)
+        self.assertIn("\n  catalog.md\n", out.stderr)
+
+        for name in ("catalog.md", ".gitmodules"):
+            lines = (self.personal / name).read_text().splitlines()
+            lines = [x for x in lines if not x.startswith(("<<<<<<<", "=======", ">>>>>>>"))]
+            seen, kept = set(), []
+            for line in lines:  # one line per skill
+                path = line.split("→ ")[-1] if line.startswith("- [") else None
+                if path is None or path not in seen:
+                    kept.append(line)
+                seen.add(path)
+            write(self.personal / name, "\n".join(kept) + "\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "--no-edit")
+        self.install()
+        self.index("backup")
+        for repo in ("one/pack", "two/pack"):
+            self.assertEqual(self.catalog().count(f"## {repo}\n"), 1)
+            self.assertTrue((self.personal / "repos" / repo / f"skills/{repo[:3]}/SKILL.md").exists(), repo)
+        self.assertTrue(self.is_on("plan"))
+        self.assertNotIn("last changes", self.index("list").stdout)
 
 
 if __name__ == "__main__":

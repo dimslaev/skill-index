@@ -4,7 +4,7 @@ One line per skill. `[x]` is on. Change it with `index.py`, not by hand.
 Scanned with SkillSpector 2.14.0 (`c41a67a`), without its AI step. The scan could not look up known vulnerabilities in dependencies.
 
 ## addyosmani/agent-skills
-commit 702dac3bb2282d8c88c003acb15070e21331cd08, scanned 2026-12-25, flagged: context-engineering (HIGH), security-and-hardening (CRITICAL), shipping-and-launch (HIGH), 14 with minor findings
+commit 702dac3bb2282d8c88c003acb15070e21331cd08, scanned 2026-12-25, flagged: context-engineering (HIGH), security-and-hardening (CRITICAL), shipping-and-launch (HIGH), 7 with minor findings, not flagged but with HIGH or CRITICAL findings: ci-cd-and-automation, code-review-and-quality, code-simplification, constraint-driven-development, doubt-driven-development, git-workflow-and-versioning, source-driven-development
 The flagged skills are left out of this list.
 AI review: nothing harmful found. Read in full: code-review-and-quality, planning-and-task-breakdown (their checklists searched, not read in full). The others were searched for risky commands, hidden text, credentials and actions taken without asking, not read in full. The repo has .claude and .gemini settings, so never start an agent inside it.
 
@@ -33,7 +33,7 @@ AI review: nothing harmful found. Read in full: code-review-and-quality, plannin
 - [ ] using-agent-skills: the author's own guide to picking among these skills. skill-index does this job. [meta, skills, discovery] → repos/addyosmani/agent-skills/skills/using-agent-skills/SKILL.md
 
 ## mattpocock/skills
-commit 688f28b1fffc493a91d0d92f4a41ec1a8a853194, scanned 2026-12-25, flagged: git-guardrails-claude-code (HIGH), 10 with minor findings
+commit 688f28b1fffc493a91d0d92f4a41ec1a8a853194, scanned 2026-12-25, flagged: git-guardrails-claude-code (HIGH), 5 with minor findings, not flagged but with HIGH or CRITICAL findings: diagnosing-bugs, software-factory, to-questionnaire, to-tickets, wizard
 The flagged skills are left out of this list.
 AI review: nothing harmful found. Read in full: grill-me, grilling. The others were searched for risky commands, hidden text, credentials and actions taken without asking, not read in full. claude-handoff starts a background agent, and setup-matt-pocock-skills changes your repo.
 
@@ -83,7 +83,7 @@ AI review: nothing harmful found. Read in full: humanizer. It has no scripts and
 - [x] humanizer: rewrite AI-sounding prose so it reads like the writer, with the same meaning. Code → deslop. [prose, writing, ai tells, tone, edit text] → repos/blader/humanizer/skills/humanizer/SKILL.md
 
 ## cursor/plugins
-commit 3f7f415a493a0d5d42c8a178469f0146e8e7f6a1, scanned 2026-12-25, flagged: cursor-sdk (HIGH), make-bot-ui (HIGH), orchestrate (CRITICAL), statechart (CRITICAL), 27 with minor findings
+commit 3f7f415a493a0d5d42c8a178469f0146e8e7f6a1, scanned 2026-12-25, flagged: cursor-sdk (HIGH), make-bot-ui (HIGH), orchestrate (CRITICAL), statechart (CRITICAL), 17 with minor findings, not flagged but with HIGH or CRITICAL findings: cancel-ralph, create-verification-skill, debug-voice, port-github-app-to-origin, poteto-mode, redocly-lint-rules, reproduce-and-fix-issues, show-me-your-work, typescript-best-practices, x-api-mcp-guide
 The flagged skills are left out of this list.
 AI review: nothing harmful found. Read in full: deslop, typescript-best-practices (its examples partly), principle-type-system-discipline, principle-boundary-discipline. The others were searched for risky commands, hidden text, credentials and actions taken without asking, not read in full. Read before turning on: x-money-guide can move real money, safe-transactions prepares crypto transactions, poteto-mode and dyl-ready-pr act without asking, personalize-with-prosocial sends your text to a service.
 
@@ -209,7 +209,7 @@ AI review: nothing harmful found. Read in full: deslop, typescript-best-practice
 - [ ] x-money-guide: rules for using X Money. Can move real money. [x money, payment, card] → repos/cursor/plugins/third_party/x-money/skills/x-money-guide/SKILL.md
 
 ## louisfb01/oreilly-skills
-commit 684d26af31071185542c4af8297dd9a481154a54, scanned 2026-12-25, flagged: workshop-kit (CRITICAL), 3 with minor findings
+commit 684d26af31071185542c4af8297dd9a481154a54, scanned 2026-12-25, flagged: workshop-kit (CRITICAL), 1 with minor findings, not flagged but with HIGH or CRITICAL findings: html-prototypes, llm-judge-benchmark
 The flagged skills are left out of this list.
 AI review: nothing harmful found. No skill here was read in full. All were searched for risky commands, hidden text, credentials and actions taken without asking.
 
@@ -220,7 +220,7 @@ AI review: nothing harmful found. No skill here was read in full. All were searc
 - [ ] talk-decks: prepare a talk and its slides, from plan to rehearsal. [presentation, slides, talk, speaker notes] → repos/louisfb01/oreilly-skills/skills/talk-decks/SKILL.md
 
 ## obra/superpowers
-commit 522986dabe61efd8bee711a6ffe30df679cf6195, scanned 2026-12-25, flagged: brainstorming (HIGH), systematic-debugging (HIGH), writing-skills (CRITICAL), 7 with minor findings
+commit 522986dabe61efd8bee711a6ffe30df679cf6195, scanned 2026-12-25, flagged: brainstorming (HIGH), systematic-debugging (HIGH), writing-skills (CRITICAL), 3 with minor findings, not flagged but with HIGH or CRITICAL findings: diagnosing-superpowers, executing-plans, subagent-driven-development, using-superpowers
 The flagged skills are left out of this list.
 AI review: nothing harmful found. No skill here was read in full. All were searched for risky commands, hidden text, credentials and actions taken without asking. The repo has a hook that runs at session start if installed as a plugin. skill-index never installs it.
 

@@ -10,6 +10,6 @@
 - **Mine**: skills you wrote, in `personal/mine/`.
 - **Authors list**: `personal/authors.md`, the repos you allow. Only you edit it.
 - **Finding**: something the security scan reported.
-- **Flagged**: a skill with a HIGH or CRITICAL scan result. It stays off until a person approves it.
+- **Flagged**: a skill whose overall scan score is HIGH or CRITICAL. Single HIGH findings below that are shown, not flagged. It stays off until a person approves it.
 - **AI review**: your agent's own reading of the skills, after the scan.
 - **Backup**: a private GitHub repo with a copy of `personal/`.

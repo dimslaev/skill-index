@@ -62,6 +62,7 @@ Run these when the user asks. Unless the table says to edit a file, they are the
 | add a repo | see "Add a repo" below |
 | back up their choices | `python3 <project>/index.py backup`, then follow what it prints. Ask before `--yes`: it creates a private GitHub repo |
 | get everything back on a new computer | clone the project there and run `./install.sh --restore` |
+| combine changes from two computers | run the commands that `backup` prints. In a conflict, ask the user which on or off to keep. Until it is solved, don't use the catalog |
 | update their skills | see "Update" below |
 | remove a repo | `python3 <project>/index.py remove OWNER/REPO`. Their notes are kept |
 | take back the last change | `python3 <project>/index.py undo`, then say what was undone |
