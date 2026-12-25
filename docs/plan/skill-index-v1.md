@@ -30,7 +30,7 @@ Built in `dimslaev/skills-index`, replacing everything there. The old project is
   - Done when: a note is read after its skill and wins, and `undo` reverts the last change in `personal/`.
 - [x] **9. My own skills.** "I can write my own skill and use it in every agent."
   - Done when: a skill in `personal/mine/` shows up in the catalog and can be found.
-- [ ] **Checkpoint:** tasks 4 to 9 work in one end-to-end test.
+- [x] **Checkpoint:** tasks 4 to 9 work in one end-to-end test.
 
 ## Phase 3: add and update safely
 
