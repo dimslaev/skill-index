@@ -535,6 +535,20 @@ def cmd_add(args):
         print(f"  {skill.name}{f' (flagged: {skill.flag})' if skill.flag else ''}: {skill.text}")
 
 
+def cmd_remove(args):
+    head, sections = load()
+    section = find_section(sections, repo_name(args.repo))
+    sections.remove(section)
+    left = {s.name for sec in sections for s in sec.skills}
+    for other in (s for sec in sections for s in sec.skills if s.on):
+        for name in set(other.needs) & {s.name for s in section.skills} - left:
+            print(f"! {other.name} is on and needs {name}.")
+    drop_repo(section.repo)
+    save(head, sections)
+    commit(f"remove: {section.repo}")
+    print(f"Removed {section.repo}. Your notes for its skills are kept.")
+
+
 def cmd_review(args):
     head, sections = load()
     section = find_section(sections, repo_name(args.repo))
@@ -753,6 +767,7 @@ def main(argv=None):
             (["skill"], {}), (["text"], {"nargs": "+", "help": "what it does. [search, words]"}),
             (["--needs"], {"metavar": "NAMES", "help": "skills it can't work without, or an empty text for none"}))
     command("add", cmd_add, "add a repo you trust, with all its skills off", (["repo"], {"help": "owner/repo"}))
+    command("remove", cmd_remove, "remove a repo, but keep your notes", (["repo"], {"help": "owner/repo"}))
     command("review", cmd_review, "record what the AI review of a repo found",
             (["repo"], {}), (["text"], {"nargs": "+"}))
     command("scan", cmd_scan, "scan the skills in a local folder", (["folder"], {}))

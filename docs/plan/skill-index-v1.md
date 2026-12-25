@@ -36,7 +36,7 @@ Built in `dimslaev/skills-index`, replacing everything there. The old project is
 
 - [x] **10. Add a repo.** "I can add a whole repo by naming it", "only from authors I trust", "I make the final call, never my agent."
   - Done when: unknown authors are refused before any download, with the line to add to `authors.md`. Findings show before the list of skills, and flagged skills stay off. A missing scanner needs the repo name typed in a terminal. A test shows piped input is refused.
-- [ ] **11. Remove a repo.** "I can remove a repo I no longer want."
+- [x] **11. Remove a repo.** "I can remove a repo I no longer want."
   - Done when: the repo and its catalog section are gone and its notes remain.
 - [ ] **12. Update.** "I can see what changed", "I can keep the old version."
   - Done when: `update` shows the diff and a new scan first, and saying no changes nothing.
