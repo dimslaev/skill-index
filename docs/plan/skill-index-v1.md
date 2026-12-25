@@ -8,7 +8,7 @@ Built in `dimslaev/skills-index`, replacing everything there. The old project is
   - Done when: only those remain, `.gitignore` covers `personal/` and `.DS_Store`, and `v0` still has the old files.
 - [x] **2. Foundation.** `check.sh`, `docs/architecture.md`, `docs/glossary.md`, five short ADRs (markdown only, whole repos, nested personal repo, when we scan, one section per repo).
   - Done when: `./check.sh` runs all tests and fails if a test or a doc link is broken.
-- [ ] **3. Default skills, scanned.** "I can start with a few good skills already turned on."
+- [x] **3. Default skills, scanned.** "I can start with a few good skills already turned on."
   - Sources: `addyosmani/agent-skills`, `mattpocock/skills`, `blader/humanizer`, `cursor/plugins`, `louisfb01/oreilly-skills`, `obra/superpowers`.
   - On: `deslop`, `humanizer`, `grill-me`, `code-review-and-quality`, `planning-and-task-breakdown`, `typescript-best-practices`.
   - Also on, because the ones above need them: `grilling`, `type-system-discipline`, and anything else they turn out to need.
@@ -51,7 +51,13 @@ The rules are in `.claude/skills/run-plan/SKILL.md`.
 
 ## Choices made during the run
 
-None yet.
+- Catalog sections use full 40-character commits, because GitHub can't fetch a short one.
+- `type-system-discipline` is called `principle-type-system-discipline` in its repo, so the catalog uses that name. `principle-boundary-discipline` is on too, because `typescript-best-practices` points to it.
+- `code-review-and-quality` mentions `security-and-hardening` for more detail. That skill is flagged CRITICAL and left out. The review skill works without it.
+- 11 skills are left out as HIGH or CRITICAL. They are named in `catalog.default.md`. The other flagged folders from the warm-up were copies.
+- The cloud blocks `api.osv.dev`, so the scan did not check dependencies for known vulnerabilities.
+- The AI review read the nine skills that are on. The rest were searched for risky patterns, and each section says so.
+- `templates/` folders are skipped, like `harness/`.
 
 ## What only you can do
 
