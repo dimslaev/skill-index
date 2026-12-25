@@ -26,6 +26,8 @@ NAME = re.compile(r"[a-z0-9][a-z0-9_-]*")
 
 
 NO_REVIEW = "AI review: not done yet for this commit."
+NOT_SCANNED = "SkillSpector could not scan"
+JUNK = {".DS_Store", "__pycache__"}
 
 
 class Stop(Exception):
@@ -114,8 +116,13 @@ def front_matter(file):
     return found
 
 
+def safe(text, keep=""):
+    """Text from a repo, without characters that could move the cursor or hide other text."""
+    return "".join(c if c.isprintable() or c in keep else "?" for c in text)
+
+
 def quote_author(text):
-    text = re.sub(r"[\[\]()→`<>]", "", " ".join(text.split()))
+    text = safe(re.sub(r"[\[\]()→`<>]", "", " ".join(text.split())))
     text = text if len(text) <= 160 else text[:157] + "..."
     return f'not described yet, the author says "{text}"'
 
@@ -132,8 +139,8 @@ def find_skills(repo):
         if not NAME.fullmatch(name):
             name = re.sub(r"[^a-z0-9_-]+", "-", Path(folder).name.lower()).strip("-_")
         where = Path(folder).relative_to(repo)
-        if re.search(r"[\x00-\x1f\x7f→]", str(where)):
-            continue  # such a folder name could fake a catalog line
+        if not str(where).isprintable() or "→" in str(where):
+            continue  # such a folder name could fake or break a catalog line
         rank = (where.parent.name != "skills", len(where.parts), str(where))
         if name and (name not in found or rank < found[name][0]):
             found[name] = (rank, Path(folder))
@@ -155,8 +162,11 @@ def repo_warnings(repo):
             file = here / name
             where = file.relative_to(repo)
             if file.is_symlink():
-                if not file.resolve().is_relative_to(repo.resolve()):
-                    warnings.append(f"link to a file outside the repo: {where}")
+                try:
+                    if not file.resolve().is_relative_to(repo.resolve()):
+                        warnings.append(f"link to a file outside the repo: {where}")
+                except (OSError, RuntimeError):  # Python before 3.13 raises on links that go in circles
+                    warnings.append(f"broken link: {where}")
             elif name == "package.json":
                 hooks = re.findall(r'"(preinstall|install|postinstall|prepare)"\s*:', file.read_text(errors="replace"))
                 if hooks:
@@ -165,7 +175,7 @@ def repo_warnings(repo):
                 text = file.read_text(errors="replace")
                 if max(map(len, text.splitlines()), default=0) > 5000:
                     warnings.append(f"unreadable script: {where}")
-    return warnings
+    return [safe(w) for w in warnings]
 
 
 # --- scanning ----------------------------------------------------------------
@@ -184,9 +194,9 @@ def scan_skill(folder):
                 raise ValueError("the scan did not finish")
         except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as error:
             detail = done.stderr.strip()[-300:] if "done" in locals() else ""
-            raise Stop(f"SkillSpector could not scan {folder}: {error} {detail}") from error
-    findings = [f"{i['severity']} {i['location']['file']}:{i['location'].get('start_line') or 1} "
-                f"{i.get('pattern') or i['id']}: {i.get('explanation', '')}" for i in data["issues"]]
+            raise Stop(f"{NOT_SCANNED} {folder}: {error} {detail}") from error
+    findings = [safe(f"{i['severity']} {i['location']['file']}:{i['location'].get('start_line') or 1} "
+                     f"{i.get('pattern') or i['id']}: {i.get('explanation', '')}") for i in data["issues"]]
     if any(p.is_dir() for p in folder.rglob("node_modules")):
         level = level if level in SERIOUS else "HIGH"
         findings.insert(0, "HIGH node_modules bundled in the skill")
@@ -205,7 +215,7 @@ def scan_folders(folders, strict=True):
         except Stop as problem:
             if strict:
                 raise
-            return "HIGH", [str(problem)]
+            return "HIGH", [safe(str(problem))]
 
     if not have_scanner():
         raise Stop(f"SkillSpector is not installed. Install it with:\n  {SCANNER}")
@@ -268,10 +278,21 @@ def commit(message, *paths):
     git(*who, "commit", "-q", "-m", message)
     if backup_address():
         try:
-            git("push", "-q", "origin", "HEAD:main")
+            push()
         except Stop as problem:
             print(f"! Saved here, but not backed up: {problem}")
     return True
+
+
+def push():
+    try:
+        git("push", "-q", "origin", "HEAD:main")
+    except Stop as problem:
+        if "rejected" not in str(problem):
+            raise
+        raise Stop(f"the backup has changes from another computer. To combine them, run:\n"
+                   f"  git -C '{PERSONAL}' pull --no-rebase origin main\n  '{ROOT / 'install.sh'}'\n"
+                   f"  python3 '{Path(__file__).resolve()}' backup") from problem
 
 
 def backup_address():
@@ -294,27 +315,85 @@ def load():
 
 
 def save(head, sections):
-    CATALOG.write_text(render(head, sections))
+    text = render(head, sections)
+    parse(text)  # never write a catalog that can't be read back
+    CATALOG.write_text(text)
+
+
+def put_back(command, catalog, head):
+    """After a failed command, go back to the last commit. Edits made by hand are never touched."""
+    if catalog is None:
+        return
+    nothing_committed = git("rev-parse", "HEAD", check=False) == head
+    if command == "save":  # here the hand edits are not committed yet
+        if nothing_committed:
+            git("reset", "-q", check=False)
+            CATALOG.write_text(catalog)
+        return
+    try:
+        if git("status", "--porcelain"):
+            git("reset", "-q", "--hard")
+            git("clean", "-fdq", "--", "notes")
+            match_repos()
+    except Stop as problem:
+        if nothing_committed:
+            CATALOG.write_text(catalog)
+        print(f"! Not everything could be put back: {problem}")
 
 
 def repo_path(repo):
     return PERSONAL / "repos" / repo
 
 
+def on_disk(repo):
+    """The commit of a repo on disk, or nothing if it isn't downloaded."""
+    path = repo_path(repo)
+    return git("rev-parse", "HEAD", cwd=path) if (path / ".git").exists() else ""
+
+
+def need_repo(repo):
+    if not on_disk(repo):
+        raise Stop(f"{repo} is not downloaded. Run {ROOT / 'install.sh'} to try again.")
+
+
+def changed_files(repo):
+    """Files in a repo that differ from its commit, without junk left by Finder or Python."""
+    lines = git("status", "--porcelain", cwd=repo_path(repo)).splitlines()
+    return [line for line in lines if not (line.startswith("?? ") and JUNK & set(line[3:].strip('"').split("/")))]
+
+
+def clear_repo(repo):
+    """Take a repo's files away, but keep its place. Its files must never be a version nobody scanned."""
+    path = repo_path(repo)
+    where = str(path.relative_to(PERSONAL))
+    shutil.rmtree(path, ignore_errors=True)
+    git("reset", "-q", "--", where, check=False)
+    if git("ls-files", "--", where):
+        path.mkdir(parents=True)  # without the folder, `git add -A` would drop the recorded commit
+
+
 def fetch_repo(repo, sha=""):
     """Put a repo in place as a submodule, at a commit or at the newest one."""
     path = repo_path(repo)
     where = str(path.relative_to(PERSONAL))
-    if not (path / ".git").exists():
-        if git("ls-files", "--", where):
-            git("submodule", "update", "--init", "--depth", "1", "--", where)
-        else:
-            git("submodule", "add", "--force", "--depth", "1", "--", f"https://github.com/{repo}", where)
-    if git("rev-parse", "HEAD", cwd=path) != sha:
-        git("fetch", "-q", "--depth", "1", "origin", sha or "HEAD", cwd=path)
-        git("checkout", "-q", "--detach", "FETCH_HEAD", cwd=path)
+    new = not on_disk(repo)
+    try:
+        if new:
+            if git("ls-files", "--", where):
+                git("submodule", "update", "--init", "--depth", "1", "--", where)
+            else:
+                git("submodule", "add", "--force", "--depth", "1", "--", f"https://github.com/{repo}", where)
+        if sha and on_disk(repo) != sha:
+            git("checkout", "-q", "--detach", sha, cwd=path, check=False)  # works offline if we had it before
+        if on_disk(repo) != sha:
+            git("fetch", "-q", "--depth", "1", "origin", sha or "HEAD", cwd=path)
+            git("checkout", "-q", "--detach", "FETCH_HEAD", cwd=path)
+    except BaseException:
+        if new:
+            clear_repo(repo)
+        raise
     git("add", "--", where)
-    return git("rev-parse", "HEAD", cwd=path)
+    return on_disk(repo)
 
 
 # --- install -----------------------------------------------------------------
@@ -347,11 +426,23 @@ def create_personal():
     authors = PERSONAL / "authors.md"
     if not authors.exists():
         authors.write_text(AUTHORS + "".join(f"- github.com/{s.repo}\n" for s in sections if "/" in s.repo))
+    missing = []
     for section in sections:
-        if "/" in section.repo and not (repo_path(section.repo) / ".git").exists():
-            print(f"Fetching {section.repo}")
+        here = "/" in section.repo and on_disk(section.repo)
+        if "/" not in section.repo or here and here == (section.commit or here):
+            continue
+        print(f"Fetching {section.repo}")
+        try:
             fetch_repo(section.repo, section.commit)
+        except Stop as problem:
+            missing.append(section.repo)
+            print(f"! {problem}")
+            if on_disk(section.repo) and changed_files(section.repo):
+                print(f"! {repo_path(section.repo)} has changes of yours and is not the version that was scanned.")
+            else:
+                clear_repo(section.repo)
     commit("install")
+    return missing
 
 
 def link_skill(yes):
@@ -427,7 +518,7 @@ def have_gh():
 def cmd_backup(args):
     load()
     if backup_address():
-        git("push", "-q", "origin", "HEAD:main")
+        push()
         print(f"Backed up to {backup_address()}. Every change is pushed there.")
         return
     if args.address:
@@ -456,9 +547,21 @@ def cmd_backup(args):
     print(f"Backed up to {backup_address()}. Every change is pushed there from now on.")
 
 
+def last_commit():
+    return git("rev-parse", "-q", "--verify", "HEAD", check=False)
+
+
+def has_choices():
+    """Whether personal/ holds anything besides a first install."""
+    if not (PERSONAL / ".git").exists() or not last_commit():
+        return False
+    return bool(backup_address() or git("status", "--porcelain", "--ignore-submodules=dirty")
+                or git("rev-list", "--count", "HEAD") != "1")
+
+
 def restore(address):
     """Get personal/ back from a backup. Never replaces choices made on this computer."""
-    if (PERSONAL / ".git").exists() and (backup_address() or last_change()):
+    if has_choices():
         raise Stop(f"{PERSONAL} already has your choices in it. Move that folder away first to restore a backup.")
     with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
         copy = Path(tmp) / "personal"
@@ -474,7 +577,10 @@ def restore(address):
                        f"  ./install.sh --restore https://github.com/YOU/{BACKUP}.git")
         if not (copy / "catalog.md").exists():
             raise Stop("That repo is not a skill-index backup: it has no catalog.md.")
-        shutil.rmtree(PERSONAL, ignore_errors=True)
+        if PERSONAL.exists():
+            old = ROOT / f"personal-old-{datetime.datetime.now():%Y%m%d-%H%M%S}"
+            PERSONAL.rename(old)
+            print(f"The old folder is kept as {old}")
         copy.rename(PERSONAL)
     print(f"Restored your choices from {backup_address()}")
 
@@ -482,11 +588,16 @@ def restore(address):
 def cmd_install(args):
     if args.restore is not None:
         restore(args.restore)
-    create_personal()
+    elif (PERSONAL / "authors.md").exists() and (PERSONAL / ".git").exists() and last_commit():
+        commit_hand_edits("install")
+    missing = create_personal()
     link_skill(args.yes)
     add_paragraph(args.yes)
     allow_reading(args.yes)
     print('\nReady. Start a new agent session and say "show my skills".')
+    if missing:
+        raise Stop(f"\nCould not download {', '.join(missing)}, so those skills can't be used yet. Run install.sh again "
+                   f"later. If a repo is gone for good, run: python3 '{Path(__file__).resolve()}' remove OWNER/REPO")
 
 
 # --- commands ----------------------------------------------------------------
@@ -598,11 +709,11 @@ def cmd_add(args):
         if scanner:
             print(f"Scanning {len(folders)} skills")
         results = scan_folders(folders, strict=False) if scanner else {}
+        warnings = repo_warnings(repo_path(repo))
     except BaseException:
         drop_repo(repo)
         git("reset", "-q", "--hard")
         raise
-    warnings = repo_warnings(repo_path(repo))
     section = Section(repo, [scan_line(sha, results) if scanner else f"commit {sha}, not scanned"])
     if warnings:
         section.info.append(warning_line(warnings))
@@ -643,12 +754,14 @@ def scan_version(section, sha):
         git("worktree", "add", "-q", "--detach", str(copy), sha, cwd=path)
         try:
             folders = find_skills(copy)
-            if cache.exists():
-                results = json.loads(cache.read_text())
-            else:
-                print(f"Scanning {len(folders)} skills in the new version of {section.repo}")
-                results = scan_folders(folders, strict=False)
-                cache.write_text(json.dumps(results))
+            results = json.loads(cache.read_text()) if cache.exists() else {}
+            todo = {n: f for n, f in folders.items() if n not in results}
+            if todo or not cache.exists():
+                print(f"Scanning {len(todo)} skills in the new version of {section.repo}")
+                results.update(scan_folders(todo, strict=False))
+                # a scan that failed is not kept, so it is tried again next time
+                cache.write_text(json.dumps({n: r for n, r in results.items()
+                                             if not any(f.startswith(NOT_SCANNED) for f in r[1])}))
             names = {n: str(f.relative_to(copy)) for n, f in folders.items()}
             return names, results, repo_warnings(copy)
         finally:
@@ -663,10 +776,17 @@ def show_update(section, sha):
     for title, found in (("New skills", set(names) - set(old)), ("Removed skills", set(old) - set(names))):
         if found:
             print(f"{title}: {', '.join(sorted(found))}")
-    print("\nAll changed files:\n" + git("diff", "--stat=100", section.commit, sha, cwd=path))
-    folders = [str(Path(s.path).parent.relative_to(f"repos/{section.repo}")) for s in section.skills if s.on]
-    diff = git("diff", section.commit, sha, "--", *folders, cwd=path) if folders else ""
-    print("\nChanges in skills that are on:\n" + (diff or "none"))
+    print("\nAll changed files:\n" + safe(git("diff", "--stat=100", section.commit, sha, cwd=path), "\n\t"))
+    changes = []
+    for skill in (s for s in section.skills if s.on):
+        before = str(Path(skill.path).parent.relative_to(f"repos/{section.repo}"))
+        after = names.get(skill.name, before)
+        if after == before:
+            changes.append(git("diff", section.commit, sha, "--", before, cwd=path))
+        else:
+            trees = [f"{c}:{'' if f == '.' else f}" for c, f in ((section.commit, before), (sha, after))]
+            changes.append(f"! {skill.name} moved from {before} to {after}\n" + git("diff", *trees, cwd=path))
+    print("\nChanges in skills that are on:\n" + (safe("\n".join(filter(None, changes)), "\n\t") or "none"))
     script = f"python3 '{Path(__file__).resolve()}'"
     print(f"\nNothing has changed yet. Every change: git -C '{path}' diff {section.commit[:12]} {sha[:12]}"
           f"\nTo accept this version: {script} update {section.repo} --accept {sha}")
@@ -707,12 +827,26 @@ def cmd_update(args):
         raise Stop("Accept one repo at a time: update owner/repo --accept COMMIT")
     chosen = [find_section(sections, repo_name(r)) for r in args.repos] or [s for s in sections if "/" in s.repo]
     if args.accept:
+        trusted(chosen[0].repo)
         accept_update(head, sections, chosen[0], args.accept)
         return
+    failed = []
     for section in chosen:
         path = repo_path(section.repo)
-        git("fetch", "-q", "--depth", "1", "origin", "HEAD", cwd=path)
-        sha = git("rev-parse", "FETCH_HEAD", cwd=path)
+        try:
+            trusted(section.repo)
+        except Stop:
+            if args.repos:
+                raise
+            print(f"! {section.repo} is no longer on your list of trusted repos, so it was skipped.")
+            continue
+        try:
+            need_repo(section.repo)
+            git("fetch", "-q", "--depth", "1", "origin", "HEAD", cwd=path)
+            sha = git("rev-parse", "FETCH_HEAD", cwd=path)
+        except Stop as problem:
+            failed.append(f"{section.repo}: {problem}")
+            continue
         if sha == section.commit:
             print(f"{section.repo} is up to date.")
         elif args.check:
@@ -720,6 +854,8 @@ def cmd_update(args):
         else:
             print(f"\n## {section.repo}: {section.commit[:12]} → {sha[:12]}")
             show_update(section, sha)
+    if failed:
+        raise Stop("Could not check for a new version of:\n" + "\n".join(failed))
 
 
 def cmd_review(args):
@@ -740,6 +876,9 @@ def rescan(section, sha):
     for skill in section.skills:
         level = results.get(skill.name, ("", []))[0]
         skill.flag = level if level in SERIOUS else ""
+        if skill.on and skill.flag:
+            skill.on = False
+            print(f"! {skill.name} is flagged {level} in this version, so it is off now. Only you can turn it on again.")
     rest = section.info[1:] if section.commit == sha else [NO_REVIEW]
     section.info = [scan_line(sha, results), *rest]
     return results
@@ -756,7 +895,9 @@ def cmd_list(args):
             flag = f" (flagged: {skill.flag})" if skill.flag else ""
             notes = " (has notes)" if (PERSONAL / "notes" / f"{skill.name}.md").exists() else ""
             print(f"  [{'x' if skill.on else ' '}] {skill.name}: {text}{flag}{notes}")
-    print(f"\nBackup: {backup_address() or 'not backed up'}")
+    behind = backup_address() and git("rev-list", "--count", "origin/main..HEAD", check=False) != "0"
+    print(f"\nBackup: {backup_address() or 'not backed up'}"
+          + (". The last changes are not backed up. Run backup to see why." if behind else ""))
 
 
 def cmd_on(args):
@@ -767,13 +908,17 @@ def cmd_on(args):
         print("Already on.")
         return
     for section in {id(sec): sec for sec, _ in turning if "/" in sec.repo}.values():
-        path = repo_path(section.repo)
-        if git("status", "--porcelain", cwd=path):
-            raise Stop(f"files in {path} were changed, so its scan no longer counts. "
-                       f"Undo the changes there, or copy the skill to {PERSONAL / 'mine'}.")
-        sha = git("rev-parse", "HEAD", cwd=path)
+        need_repo(section.repo)
+        changed = changed_files(section.repo)
+        if changed:
+            raise Stop(f"files in {repo_path(section.repo)} were changed, so its scan no longer counts. "
+                       "Undo these changes first:\n  " + "\n  ".join(changed[:10]))
+        sha = on_disk(section.repo)
         if not section.scanned or section.commit != sha:
             show_scan(rescan(section, sha), [])
+            save(head, sections)  # kept even if the user approves nothing below
+            commit(f"scan: {section.repo}")
+    turning = [(sec, sk) for sec, sk in wanted if not sk.on]
     for section, skill in turning:
         if skill.flag:
             _, findings = scan_folders({skill.name: (PERSONAL / skill.path).parent})[skill.name]
@@ -818,13 +963,13 @@ def cmd_note(args):
 def last_change():
     """The newest commit that can be undone, or nothing."""
     undone = set()
-    for line in git("log", "--first-parent", "--format=%H %s").splitlines():
+    for line in git("log", "--first-parent", "--format=%H %s", check=False).splitlines():
         sha, _, subject = line.partition(" ")
         if subject.startswith("undo "):
             undone.add(subject.split()[1])
         elif subject == "install":
             return None
-        elif sha not in undone and not subject.startswith("authors: "):
+        elif sha not in undone and not subject.startswith(("authors: ", "scan: ")):
             return sha, subject
     return None
 
@@ -836,11 +981,18 @@ def match_repos():
         info, path = line.split("\t")
         if info.startswith("160000"):
             wanted[path] = info.split()[1]
+    for path, sha in wanted.items():
+        repo = path[len("repos/"):]
+        had = on_disk(repo)
+        try:
+            fetch_repo(repo, sha)
+        except Stop as problem:
+            if had:
+                raise
+            print(f"! {repo} is still not downloaded: {problem}")
     for path in (PERSONAL / "repos").glob("*/*"):
         if str(path.relative_to(PERSONAL)) not in wanted:
             shutil.rmtree(path)
-    for path, sha in wanted.items():
-        fetch_repo(path[len("repos/"):], sha)
 
 
 def cmd_undo(args):
@@ -860,7 +1012,7 @@ def cmd_undo(args):
 
 def clean(text):
     """One line that can't be mistaken for another part of a catalog line."""
-    return re.sub(r"`|\((?:needs|flagged):? [^)]*\)", "", " ".join(text.split())).strip()
+    return safe(re.sub(r"`|\((?:needs|flagged):? [^)]*\)", "", " ".join(text.split())).strip())
 
 
 def cmd_save(args):
@@ -877,10 +1029,18 @@ def cmd_save(args):
     mine.skills = [s for s in mine.skills if s.name in folders]
     for skill in mine.skills:
         skill.path = str((folders[skill.name] / "SKILL.md").relative_to(PERSONAL))
+    results = scan_folders({n: folders[n] for n in new}, strict=False) if new and have_scanner() else {}
+    if any(found for _, found in results.values()):
+        show_scan(results, [])
     for name in new:
         path = str((folders[name] / "SKILL.md").relative_to(PERSONAL))
         text = clean(front_matter(folders[name] / "SKILL.md")["description"]) or "no description yet"
-        mine.skills.append(Skill(name, text, path, on=True))
+        level = results.get(name, ("",))[0]
+        flag = level if level in SERIOUS else ""
+        mine.skills.append(Skill(name, text, path, on=not flag, flag=flag))
+        if flag:
+            print(f"! {name} is flagged {flag}, so it is off. Only you can turn it on: "
+                  f"python3 '{Path(__file__).resolve()}' on mine/{name}")
         others = [s.repo for s in sections for k in s.skills if k.name == name and s is not mine]
         if others:
             print(f"! {', '.join(others)} also has a skill called {name}. Give yours another name, or say mine/{name}.")
@@ -895,13 +1055,18 @@ def cmd_save(args):
 
 def cmd_describe(args):
     head, sections = load()
-    skill = pick(sections, args.skill)[1]
+    section, skill = pick(sections, args.skill)
     skill.text = clean(" ".join(args.text))
     if args.needs is not None:
-        skill.needs = [n for n in re.split(r"[ ,]+", args.needs) if n]
+        skill.needs = [n.removeprefix(f"{section.repo}/") for n in re.split(r"[ ,]+", args.needs) if n]
         for name in skill.needs:
-            pick(sections, name, prefer_on=True)
-    if not LINE.fullmatch(str(skill)):
+            if "/" in name:
+                raise Stop(f"--needs takes plain names, not {name}. If more than one repo has that skill, turn on the one "
+                           "you want first.")
+            if not any(s.name == name for s in section.skills):
+                pick(sections, name, prefer_on=True)
+    match = LINE.fullmatch(str(skill))
+    if not match or (match["needs"] or "") != ", ".join(skill.needs):
         raise Stop("That description does not fit on a catalog line.")
     save(head, sections)
     commit(f"describe: {skill.name}")
@@ -958,11 +1123,23 @@ def main(argv=None):
             (["--yes"], {"action": "store_true", "help": "the user said yes to creating the repo"}))
     args = parser.parse_args(argv)
     try:
-        if args.changes:
-            commit_hand_edits(args.command)
-        args.run(args)
+        if not args.changes:
+            args.run(args)
+            return 0
+        lock = PERSONAL / ".git/index.lock"
+        if lock.exists():
+            raise Stop(f"another command is changing your skills, so nothing was changed. Try again in a moment.\n"
+                       f"If nothing else is running, delete {lock}")
+        commit_hand_edits(args.command)
+        ours = CATALOG.exists() and (PERSONAL / ".git").exists()
+        before = (CATALOG.read_text(), git("rev-parse", "HEAD", check=False)) if ours else (None, "")
+        try:
+            args.run(args)
+        except BaseException:
+            put_back(args.command, *before)
+            raise
     except Stop as problem:
-        print(problem, file=sys.stderr)
+        print(safe(str(problem), "\n\t"), file=sys.stderr)
         return 1
     return 0
 

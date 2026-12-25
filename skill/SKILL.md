@@ -57,7 +57,7 @@ Run these when the user asks. Unless the table says to edit a file, they are the
 | turn skills on or off | `python3 <project>/index.py on NAME...` or `off NAME...` |
 | have a skill always do something, such as "with deslop, never touch tests" | `python3 <project>/index.py note NAME "never touch tests"` |
 | change or drop an older note | edit `<project>/personal/notes/NAME.md` |
-| write their own skill | write `<project>/personal/mine/NAME/SKILL.md` with `name` and `description` on top, then `python3 <project>/index.py save`. It is on right away. Give it search words: `index.py describe NAME "what it does, when to use it. [word, word]"` |
+| write their own skill | write `<project>/personal/mine/NAME/SKILL.md` with `name` and `description` on top, then `python3 <project>/index.py save`. It is on right away, unless the scan flags it. Give it search words: `index.py describe NAME "what it does, when to use it. [word, word]"` |
 | change or delete their own skill | edit or delete its folder, then `index.py save` |
 | add a repo | see "Add a repo" below |
 | back up their choices | `python3 <project>/index.py backup`, then follow what it prints. Ask before `--yes`: it creates a private GitHub repo |

@@ -33,7 +33,7 @@ uv tool install --python 3.13 git+https://github.com/NVIDIA/skillspector.git@c41
 ## What keeps you safe, and what doesn't
 
 - Only repos in `personal/authors.md` can be added. You edit that file, never your agent.
-- Every skill from a repo is scanned before it can be turned on. Your own skills are not. A HIGH or CRITICAL result flags it, and then only you can turn it on, by typing its name in a terminal.
+- Every skill from a repo is scanned before it can be turned on. Your own skills are scanned when they are first saved, if the scanner is installed. A HIGH or CRITICAL result flags it, and then only you can turn it on, by typing its name in a terminal.
 - **A clean scan means little.** Pattern scans miss most attacks, so your agent reads the skills too, and you should trust the author.
 - **The terminal question is a guard, not a wall.** An agent that can run commands as you could fake a terminal or edit the catalog. `skill/SKILL.md` tells agents never to do that.
 - Skills are instructions your agent follows. Turn on only what you use.
@@ -76,6 +76,8 @@ An agent needs 12 of 15 to be supported. Test one that is signed in on your comp
 | say "with deslop, never touch tests" and have it remembered | [test_notes_undo.py](tests/test_notes_undo.py) |
 | keep my notes when the original updates | [test_update.py](tests/test_update.py) |
 | undo my last change | [test_notes_undo.py](tests/test_notes_undo.py) |
+
+[test_failures.py](tests/test_failures.py) checks that these still hold when a step fails or a repo does something odd.
 
 How it works: [architecture](docs/architecture.md) and [glossary](docs/glossary.md).
 
