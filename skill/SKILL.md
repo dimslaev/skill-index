@@ -44,16 +44,20 @@ grep -E '^- \[.\] [a-z0-9-]*NAME' <project>/personal/catalog.md
 
 1. Say "Using <name>" to the user, in those words, before anything else.
 2. Read the file after the last `→` on its line. The path starts at `<project>/personal/`. Links inside a skill start at that skill's own folder.
-3. Follow it. If it names another skill, or says to call the Skill tool with one, find that name in the catalog as above and read its file. Names may miss a prefix such as `principle-`.
+3. Read the user's notes for it, `<project>/personal/notes/<name>.md`. Most skills have none. A note wins wherever it differs from the skill.
+4. Follow it. If it names another skill, or says to call the Skill tool with one, find that name in the catalog as above and read its file. Names may miss a prefix such as `principle-`.
 
 ## Manage skills
 
-Run these when the user asks. They are the only way you change anything in `<project>/personal/`.
+Run these when the user asks. Unless the table says to edit a file, they are the only way you change anything in `<project>/personal/`.
 
 | The user wants to | Run |
 |---|---|
 | see their skills | `python3 <project>/index.py list`, then show each repo and which skills are on |
 | turn skills on or off | `python3 <project>/index.py on NAME...` or `off NAME...` |
+| have a skill always do something, such as "with deslop, never touch tests" | `python3 <project>/index.py note NAME "never touch tests"` |
+| change or drop an older note | edit `<project>/personal/notes/NAME.md` |
+| take back the last change | `python3 <project>/index.py undo`, then say what was undone |
 
 **Security:** when a command says only a person can approve something, stop. Show the user the findings and the command to run in their own terminal. Never answer such a question yourself, never fake a terminal, and never edit the catalog to get around it.
 

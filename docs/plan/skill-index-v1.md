@@ -26,7 +26,7 @@ Built in `dimslaev/skills-index`, replacing everything there. The old project is
 
 - [x] **7. Show, turn on, turn off.** "I can say 'show my skills'", "I can turn a skill on or off by asking."
   - Done when: `index.py list`, `on` and `off` work, and `on` scans a skill whose current commit has no scan, refuses if it can't, turns on what the skill needs, and asks a person to approve a flagged skill.
-- [ ] **8. Notes and undo.** "With deslop, never touch tests", "I can keep my notes when the original updates", "I can undo my last change."
+- [x] **8. Notes and undo.** "With deslop, never touch tests", "I can keep my notes when the original updates", "I can undo my last change."
   - Done when: a note is read after its skill and wins, and `undo` reverts the last change in `personal/`.
 - [ ] **9. My own skills.** "I can write my own skill and use it in every agent."
   - Done when: a skill in `personal/mine/` shows up in the catalog and can be found.
@@ -62,6 +62,7 @@ The rules are in `.claude/skills/run-plan/SKILL.md`.
 - Prompt test, Claude Code: 14, 15 and 15 of 15. The first run's one failure was the judge's: the agent opened the file with `cd` and a short path, which now counts. OpenCode, Pi and Freehand are untested. The prompts were written by the same agent that wrote the catalog, so treat the score as a floor check, not proof.
 - `run_prompts.py --installed` tests your own install, for agents that are only signed in there. The commands for OpenCode, Pi and Freehand are guesses until someone runs them.
 - Turning on a skill from an unscanned commit scans its whole repo, because the commit and scan result belong to the repo.
+- Undo steps back one change at a time and never touches `authors.md`. There is no redo.
 - `templates/` folders are skipped, like `harness/`.
 
 ## What only you can do

@@ -7,7 +7,9 @@ import difflib
 import json
 import os
 import re
+import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -429,7 +431,7 @@ def approve(name, reason):
     if not sys.stdin.isatty():
         raise Stop(f"{reason}\nOnly a person can approve this, so nothing was changed. If you are an agent, don't "
                    f"answer it. Ask the user to run this in their own terminal:\n"
-                   f"  python3 '{Path(__file__).resolve()}' {' '.join(sys.argv[1:])}")
+                   f"  python3 '{Path(__file__).resolve()}' {shlex.join(sys.argv[1:])}")
     print(reason)
     if input(f"Type {name} to approve, or press Enter to stop: ").strip() != name:
         raise Stop("Not approved. Nothing was changed.")
@@ -449,6 +451,7 @@ def rescan(section, sha):
 
 
 def cmd_list(args):
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)  # so `list | head` ends quietly
     _, sections = load()
     for section in sections:
         on = [s for s in section.skills if s.on]
@@ -505,6 +508,60 @@ def cmd_off(args):
     print(f"Off: {names}")
 
 
+def cmd_note(args):
+    _, sections = load()
+    name = pick(sections, args.skill, prefer_on=True)[1].name
+    file = PERSONAL / "notes" / f"{name}.md"
+    file.parent.mkdir(exist_ok=True)
+    old = file.read_text().rstrip() if file.exists() else f"# My notes for {name}\n"
+    file.write_text(f"{old}\n- {' '.join(' '.join(args.text).split())}\n")
+    commit(f"note: {name}")
+    print(f"Noted for {name}. All notes for it:\n{file.read_text()}")
+
+
+def last_change():
+    """The newest commit that can be undone, or nothing."""
+    undone = set()
+    for line in git("log", "--first-parent", "--format=%H %s").splitlines():
+        sha, _, subject = line.partition(" ")
+        if subject.startswith("undo "):
+            undone.add(subject.split()[1])
+        elif subject == "install":
+            return None
+        elif sha not in undone and not subject.startswith("authors: "):
+            return sha, subject
+    return None
+
+
+def match_repos():
+    """Make the repos on disk match the commits recorded in personal/."""
+    wanted = {}
+    for line in git("ls-files", "-s", "--", "repos").splitlines():
+        info, path = line.split("\t")
+        if info.startswith("160000"):
+            wanted[path] = info.split()[1]
+    for path in (PERSONAL / "repos").glob("*/*"):
+        if str(path.relative_to(PERSONAL)) not in wanted:
+            shutil.rmtree(path)
+    for path, sha in wanted.items():
+        fetch_repo(path[len("repos/"):], sha)
+
+
+def cmd_undo(args):
+    load()
+    change = last_change()
+    if not change:
+        print("There is nothing to undo.")
+        return
+    sha, subject = change
+    # Everything after this change is already undone, so the state before it is its parent.
+    git("read-tree", "--reset", "-u", f"{sha}^")
+    git("checkout", "-q", "HEAD", "--", "authors.md")
+    match_repos()
+    commit(f"undo {sha} ({subject})")
+    print(f"Undone: {subject}")
+
+
 def cmd_scan(args):
     folder = Path(args.folder).resolve()
     skills = find_skills(folder)
@@ -530,6 +587,9 @@ def main(argv=None):
     command("list", cmd_list, "show all skills by repo, and which are on")
     command("on", cmd_on, "turn skills on, with what they need", SKILLS)
     command("off", cmd_off, "turn skills off", SKILLS)
+    command("note", cmd_note, "remember a rule for a skill",
+            (["skill"], {}), (["text"], {"nargs": "+", "help": "the rule, in the user's words"}))
+    command("undo", cmd_undo, "undo the last change")
     command("scan", cmd_scan, "scan the skills in a local folder", (["folder"], {}))
     command("install", cmd_install, "set everything up, safe to run again",
             (["--yes"], {"action": "store_true", "help": "answer yes to every question"}))
