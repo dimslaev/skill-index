@@ -57,6 +57,8 @@ Run these when the user asks. Unless the table says to edit a file, they are the
 | turn skills on or off | `python3 <project>/index.py on NAME...` or `off NAME...` |
 | have a skill always do something, such as "with deslop, never touch tests" | `python3 <project>/index.py note NAME "never touch tests"` |
 | change or drop an older note | edit `<project>/personal/notes/NAME.md` |
+| write their own skill | write `<project>/personal/mine/NAME/SKILL.md` with `name` and `description` on top, then `python3 <project>/index.py save`. It is on right away. Give it search words: `index.py describe NAME "what it does, when to use it. [word, word]"` |
+| change or delete their own skill | edit or delete its folder, then `index.py save` |
 | take back the last change | `python3 <project>/index.py undo`, then say what was undone |
 
 **Security:** when a command says only a person can approve something, stop. Show the user the findings and the command to run in their own terminal. Never answer such a question yourself, never fake a terminal, and never edit the catalog to get around it.

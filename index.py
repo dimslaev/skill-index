@@ -247,11 +247,12 @@ def commit(message, *paths):
     return True
 
 
-def commit_hand_edits():
+def commit_hand_edits(command):
     """Keep what the user edited out of the next command's commit."""
     if (PERSONAL / ".git").exists() and git("status", "--porcelain"):
         commit("authors: edited by hand", "authors.md")
-        commit("edited by hand")
+        if command != "save":  # save puts the edits and the new catalog in one commit
+            commit("edited by hand")
 
 
 def load():
@@ -562,6 +563,56 @@ def cmd_undo(args):
     print(f"Undone: {subject}")
 
 
+def clean(text):
+    """One line that can't be mistaken for another part of a catalog line."""
+    return re.sub(r"`|\((?:needs|flagged):? [^)]*\)", "", " ".join(text.split())).strip()
+
+
+def cmd_save(args):
+    """Bring the catalog in line with mine/, and commit everything edited by hand."""
+    head, sections = load()
+    mine = next((s for s in sections if s.repo == "mine"), None)
+    if not mine:
+        mine = Section("mine")
+        sections.append(mine)
+    folders = find_skills(PERSONAL / "mine")
+    known = {s.name for s in mine.skills}
+    new = [n for n in folders if n not in known]
+    gone = sorted(known - set(folders))
+    mine.skills = [s for s in mine.skills if s.name in folders]
+    for skill in mine.skills:
+        skill.path = str((folders[skill.name] / "SKILL.md").relative_to(PERSONAL))
+    for name in new:
+        path = str((folders[name] / "SKILL.md").relative_to(PERSONAL))
+        text = clean(front_matter(folders[name] / "SKILL.md")["description"]) or "no description yet"
+        mine.skills.append(Skill(name, text, path, on=True))
+        others = [s.repo for s in sections for k in s.skills if k.name == name and s is not mine]
+        if others:
+            print(f"! {', '.join(others)} also has a skill called {name}. Give yours another name, or say mine/{name}.")
+    if not mine.skills:
+        sections.remove(mine)
+    save(head, sections)
+    if commit("my skills: " + ", ".join([*new, *(f"{n} removed" for n in gone)] or ["edited"])):
+        print(f"Your skills: {', '.join(folders) or 'none'}")
+    else:
+        print("Everything is saved.")
+
+
+def cmd_describe(args):
+    head, sections = load()
+    skill = pick(sections, args.skill)[1]
+    skill.text = clean(" ".join(args.text))
+    if args.needs is not None:
+        skill.needs = [n for n in re.split(r"[ ,]+", args.needs) if n]
+        for name in skill.needs:
+            pick(sections, name, prefer_on=True)
+    if not LINE.fullmatch(str(skill)):
+        raise Stop("That description does not fit on a catalog line.")
+    save(head, sections)
+    commit(f"describe: {skill.name}")
+    print(skill)
+
+
 def cmd_scan(args):
     folder = Path(args.folder).resolve()
     skills = find_skills(folder)
@@ -590,13 +641,17 @@ def main(argv=None):
     command("note", cmd_note, "remember a rule for a skill",
             (["skill"], {}), (["text"], {"nargs": "+", "help": "the rule, in the user's words"}))
     command("undo", cmd_undo, "undo the last change")
+    command("save", cmd_save, "save your own skills in personal/mine/ and anything edited by hand")
+    command("describe", cmd_describe, "write a skill's catalog line",
+            (["skill"], {}), (["text"], {"nargs": "+", "help": "what it does. [search, words]"}),
+            (["--needs"], {"metavar": "NAMES", "help": "skills it can't work without, or an empty text for none"}))
     command("scan", cmd_scan, "scan the skills in a local folder", (["folder"], {}))
     command("install", cmd_install, "set everything up, safe to run again",
             (["--yes"], {"action": "store_true", "help": "answer yes to every question"}))
     args = parser.parse_args(argv)
     try:
         if args.changes:
-            commit_hand_edits()
+            commit_hand_edits(args.command)
         args.run(args)
     except Stop as problem:
         print(problem, file=sys.stderr)

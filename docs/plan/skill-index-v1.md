@@ -28,7 +28,7 @@ Built in `dimslaev/skills-index`, replacing everything there. The old project is
   - Done when: `index.py list`, `on` and `off` work, and `on` scans a skill whose current commit has no scan, refuses if it can't, turns on what the skill needs, and asks a person to approve a flagged skill.
 - [x] **8. Notes and undo.** "With deslop, never touch tests", "I can keep my notes when the original updates", "I can undo my last change."
   - Done when: a note is read after its skill and wins, and `undo` reverts the last change in `personal/`.
-- [ ] **9. My own skills.** "I can write my own skill and use it in every agent."
+- [x] **9. My own skills.** "I can write my own skill and use it in every agent."
   - Done when: a skill in `personal/mine/` shows up in the catalog and can be found.
 - [ ] **Checkpoint:** tasks 4 to 9 work in one end-to-end test.
 
@@ -63,6 +63,7 @@ The rules are in `.claude/skills/run-plan/SKILL.md`.
 - `run_prompts.py --installed` tests your own install, for agents that are only signed in there. The commands for OpenCode, Pi and Freehand are guesses until someone runs them.
 - Turning on a skill from an unscanned commit scans its whole repo, because the commit and scan result belong to the repo.
 - Undo steps back one change at a time and never touches `authors.md`. There is no redo.
+- Your own skills are on right away and are not scanned, because you wrote them. Don't put other people's skills in `mine/`.
 - `templates/` folders are skipped, like `harness/`.
 
 ## What only you can do
