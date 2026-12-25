@@ -79,7 +79,8 @@ class ProjectCase(TempCase):
         good = self.remote("good/tools", {"tidy": "Tidy up.", "plan": "Make a plan. Use the **ask** skill.", "ask": "Ask."})
         words = self.remote("fine/words", {"prose": "Fix prose."})
         files = {name: (ROOT / name).read_text() for name in ("index.py", "install.sh", ".gitignore", "skill/SKILL.md", "hooks/pre-push")}
-        self.publish({**files, "README.md": "# The project\n", "catalog.default.md": f"""# Skills
+        self.publish({**files, "README.md": "# The project\n",
+                      "authors.default.md": "# Authors I trust\n\n- github.com/good\n- github.com/fine\n", "catalog.default.md": f"""# Skills
 
 ## good/tools
 commit {good}, scanned 2026-12-25, nothing serious
@@ -139,7 +140,7 @@ AI review: fine.
 
     def trust(self, repo):
         with open(self.personal / "authors.md", "a") as file:
-            file.write(f"- github.com/{repo}\n")
+            file.write(f"- github.com/{repo.split('/')[0]}\n")
 
     def remote(self, repo, skills, extra=None):
         """Create a repo, or commit a new version of it. Returns the commit."""

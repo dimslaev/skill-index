@@ -31,6 +31,7 @@ SCANNER = "uv tool install --python 3.13 git+https://github.com/NVIDIA/skillspec
 AGENT_SETTINGS = (".claude", ".cursor", ".gemini", ".vscode")
 NAME = re.compile(r"[a-z0-9][a-z0-9_-]*")
 REPO = re.compile(r"(?:https://)?(?:github\.com/)?([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_-][A-Za-z0-9._-]*?)(?:\.git)?/?")
+AUTHOR = re.compile(r"- (?:https://)?github\.com/([A-Za-z0-9][A-Za-z0-9-]*)/?")
 NO_REVIEW = "AI review: not done yet for this commit."
 NOT_SCANNED = "SkillSpector could not scan"
 JUNK = {".DS_Store", "__pycache__"}
@@ -286,7 +287,7 @@ def show_scan(results, warnings):
 
 LOCATIONS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
              "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_PREFIX")
-CHOICES = ("personal", ":(exclude)personal/authors.md")  # what undo can take back
+CHOICES = ("personal", ":(exclude)personal/authors.md")  # what undo looks at. Undoing an add also takes back its yes
 written = {}  # the files this command wrote since its last commit, as they were before
 
 
@@ -388,7 +389,7 @@ def changed_files(path):
 
 def fetch(repo, path, version="HEAD"):
     """Download one version of a trusted repo into a clone. The ref keeps it there, so undo works offline."""
-    trusted(repo)
+    must_trust(repo)
     git("fetch", "-q", "--depth", "1", f"https://github.com/{repo}", version, cwd=path)
     sha = git("rev-parse", "FETCH_HEAD", cwd=path)
     git("update-ref", f"refs/skill-index/{sha}", sha, cwd=path)
@@ -575,7 +576,7 @@ def cmd_backup(args):
         return
     if not args.address and not args.yes:
         print(f"This creates a private GitHub repo called {COPY}: a copy of this project with your list of skills, notes "
-              "and trusted repos. Every change is pushed to it. If the user says yes, run backup --yes.")
+              "and trusted authors. Every change is pushed to it. If the user says yes, run backup --yes.")
         return
     if origin:
         git("remote", "rename", "origin", "upstream")
@@ -605,11 +606,6 @@ def cmd_backup(args):
 
 PARAGRAPH = ("Skills: most are not loaded. Before improvising a multi-step workflow, or in an area where you have "
              "no loaded skill, use skill-index. If nothing fits, carry on.")
-AUTHORS_INTRO = """# Repos I trust
-
-Only you edit this file. Agents never do. One exact address per line.
-
-"""
 
 
 def offer(question, changes, yes):
@@ -682,7 +678,7 @@ def cmd_install(args):
         shutil.copy(ROOT / "catalog.default.md", CATALOG)
     _, sections = load()
     if not AUTHORS.exists():
-        AUTHORS.write_text(AUTHORS_INTRO + "".join(f"- github.com/{s.repo}\n" for s in sections))
+        shutil.copy(ROOT / "authors.default.md", AUTHORS)
     commit("edited by hand" if git("log", "-1", "--format=%h", "--", "personal", check=False) else "install")
     missing = match_repos(sections)
     guard()
@@ -764,14 +760,35 @@ def repo_name(text):
 
 
 def trusted(repo):
-    """The repo as written in authors.md. Raises Stop if it isn't there."""
-    for line in AUTHORS.read_text().splitlines() if AUTHORS.exists() else []:
-        match = REPO.fullmatch(line[2:].strip()) if line.startswith("- ") and "github.com/" in line else None
-        if match and match[1].lower() == repo.lower():
-            return match[1]
-    raise Stop(f"{repo} is not on your list of trusted repos, so nothing was downloaded.\n"
-               f"If you trust its author, add this line to {AUTHORS} yourself:\n\n- github.com/{repo}\n\n"
-               "Check the exact address first: fake repos copy familiar names. Agents must not edit that file.")
+    """Is the author, the GitHub account that owns the repo, in authors.md?"""
+    lines = AUTHORS.read_text().splitlines() if AUTHORS.exists() else []
+    authors = [match[1].lower() for match in map(AUTHOR.fullmatch, map(str.strip, lines)) if match]
+    return repo.split("/")[0].lower() in authors
+
+
+def must_trust(repo):
+    if not trusted(repo):
+        author = repo.split("/")[0]
+        raise Stop(f"{author} is not on your list of trusted authors, so nothing was downloaded. If the user trusts "
+                   f"them again, add this line to {AUTHORS}:\n- github.com/{author}")
+
+
+def ask_trust(repo, yes):
+    """Ask about an author who is not on the list, before anything is downloaded. A yes puts them on it."""
+    if trusted(repo):
+        return
+    author = repo.split("/")[0]
+    question = (f"{author} is not on your list of trusted authors. Are you sure you want to add {repo}?\n"
+                f"Check that you trust this author: https://github.com/{repo}\nFake repos copy familiar names.")
+    if not yes:
+        if not sys.stdin.isatty():
+            raise Stop(f"{question}\nNothing was downloaded. Agents: ask the user this, and wait for the answer. "
+                       f"Only if they say yes, run:\n  {SCRIPT} add {repo} --trust")
+        print(question)
+        if input("Add it? [y/N] ").strip().lower() not in ("y", "yes"):
+            raise Stop("Nothing was downloaded.")
+    text = AUTHORS.read_text().rstrip("\n") if AUTHORS.exists() else "# Authors I trust\n"
+    put(AUTHORS, f"{text}\n- github.com/{author}\n")
 
 
 def find_section(sections, repo):
@@ -828,9 +845,10 @@ def read_version(section, sha, scan=True):
 
 def cmd_add(args):
     head, sections = load()
-    repo = trusted(repo_name(args.repo))
+    repo = repo_name(args.repo)
     if any(s.repo.lower() == repo.lower() for s in sections):
         raise Stop(f"{repo} is already added. To get its newest version, use update.")
+    ask_trust(repo, args.trust)
     scanner = have_scanner()
     if not scanner:
         approve(repo, f"SkillSpector is not installed, so {repo} can't be scanned. Install it with:\n  {SCANNER}")
@@ -900,7 +918,7 @@ def cmd_update(args):
     chosen = [find_section(sections, repo_name(r)) for r in args.repos] or sections
     if args.accept:
         section, sha = chosen[0], args.accept
-        trusted(section.repo)
+        must_trust(section.repo)
         if not re.fullmatch(r"[0-9a-f]{40}", sha) or not scan_cache(section.repo, sha).exists():
             raise Stop(f"{sha} was not shown yet. Run update {section.repo} first.")
         read_version(section, sha)
@@ -911,12 +929,10 @@ def cmd_update(args):
         return
     failed = []
     for section in chosen:
-        try:
-            trusted(section.repo)
-        except Stop:
-            if args.repos:
-                raise
-            print(f"! {section.repo} is no longer on your list of trusted repos, so it was skipped.")
+        if args.repos:
+            must_trust(section.repo)
+        elif not trusted(section.repo):
+            print(f"! The author of {section.repo} is no longer on your list, so it was skipped.")
             continue
         try:
             place(section.repo, section.commit)
@@ -1074,6 +1090,10 @@ def cmd_undo(args):
             put(file, before and f"{before}\n")
         else:
             print(f"! {name} was changed again later, so it is left as it is.")
+    if subject.startswith("add: ") and AUTHORS.exists():
+        after, before = (git("show", f"{v}:personal/authors.md", check=False).splitlines() for v in (sha, f"{sha}^"))
+        lines = AUTHORS.read_text().splitlines(keepends=True)
+        put(AUTHORS, "".join(line for line in lines if line.strip() not in set(after) - set(before)))
     commit(f"undo {sha} ({subject})", empty=True)
     print(f"Undone: {subject}")
 
@@ -1144,7 +1164,8 @@ def main(argv=None):
     command("describe", cmd_describe, "write a skill's catalog line",
             (["skill"], {}), (["text"], {"nargs": "+", "help": "what it does. [search, words]"}),
             (["--needs"], {"metavar": "NAMES", "help": "skills it can't work without, or an empty text for none"}))
-    command("add", cmd_add, "add a repo you trust, with all its skills off", (["repo"], {"help": "owner/repo"}))
+    command("add", cmd_add, "add a repo, with all its skills off", (["repo"], {"help": "owner/repo"}),
+            (["--trust"], {"action": "store_true", "help": "the user said yes to an author who is not on their list"}))
     command("remove", cmd_remove, "remove a repo, but keep your notes", (["repo"], {"help": "owner/repo"}))
     command("update", cmd_update, "show what changed in your repos, or accept a version you were shown",
             (["repos"], {"nargs": "*", "metavar": "repo", "help": "owner/repo, or nothing for all"}),

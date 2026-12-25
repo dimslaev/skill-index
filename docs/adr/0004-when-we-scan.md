@@ -6,4 +6,4 @@ Accepted, 2026-12-25.
 
 **Why:** a skill can only change when its commit changes, so scanning at other times finds nothing new. Good repos contain skills that set off false alarms, so refusing the whole repo would leave nothing.
 
-**Cost:** pattern scans miss most attacks. A clean result means little, which is why authors are restricted and a person approves flagged skills.
+**Cost:** pattern scans miss most attacks. A clean result means little, which is why you are asked about unknown authors and a person approves flagged skills.

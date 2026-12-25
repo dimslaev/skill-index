@@ -30,7 +30,7 @@ uv tool install --python 3.13 git+https://github.com/NVIDIA/skillspector.git@c41
 
 ## Your choices
 
-Your choices are ordinary files in `personal/`, in this same Git repo: which skills are on, your notes and the repos you trust. Every change is one local commit that holds nothing else. The skills themselves are downloaded to `personal/repos/`, which Git ignores.
+Your choices are ordinary files in `personal/`, in this same Git repo: which skills are on, your notes and the authors you trust. Every change is one local commit that holds nothing else. The skills themselves are downloaded to `personal/repos/`, which Git ignores.
 
 **Keep a private copy.** Say "back up my skills". With GitHub's `gh` tool signed in, one yes makes a private repo `my-skill-index` on your account and pushes every change to it from then on. Your copy becomes `origin` and this project becomes `upstream`. Without `gh`, it prints the steps. Nothing is pushed before you do this.
 
@@ -46,16 +46,14 @@ git clone https://github.com/YOU/my-skill-index.git skills-index && cd skills-in
 git pull --no-rebase upstream main    # origin instead of upstream if you have no private copy
 ```
 
-**Write your own skills.** Keep them in a repo of your own, such as `you/my-skills`, with one `skills/<name>/SKILL.md` each. Add its address to `personal/authors.md`, then say "add the repo you/my-skills". After you push a change to it, say "update my skills".
-
 **Several skills for the same job.** You can turn on as many as you like. Their catalog lines say `Same job as ...`, and your agent asks each time which one to use.
 
 ## What keeps you safe, and what doesn't
 
-- Only repos in `personal/authors.md` can be added. You edit that file, never your agent.
-- Every skill is scanned before it can be turned on, also those from your own repo. An overall score of HIGH or CRITICAL flags it, and then only you can turn it on, by typing its name in a terminal. Single HIGH findings below that score are shown, but don't flag it.
+- Your list of trusted authors starts with [authors.default.md](authors.default.md). If you add a repo from anyone else, your agent asks if you are sure before it downloads anything. A yes puts that author on your list, `personal/authors.md`.
+- Every skill is scanned before it can be turned on. An overall score of HIGH or CRITICAL flags it, and then only you can turn it on, by typing its name in a terminal. Single HIGH findings below that score are shown, but don't flag it.
 - **A clean scan means little.** Pattern scans miss most attacks, so your agent reads the skills too, and you should trust the author.
-- **The terminal question is a guard, not a wall.** An agent that can run commands as you could fake a terminal or edit the catalog. `skill/SKILL.md` tells agents never to do that.
+- **These questions are a guard, not a wall.** Your agent passes on your yes about an author. For a flagged skill you answer in a terminal yourself, but an agent that can run commands as you could fake a terminal or edit the catalog. `skill/SKILL.md` tells agents never to do that.
 - Skills are instructions your agent follows. Turn on only what you use.
 - **Your choices stay private.** `index.py` pushes only to a repo that `gh` says is private, or that you say you checked. It never pushes to this public project. A Git hook also stops a `git push` of your choices to it by hand, unless you already have a `pre-push` hook or your own hooks folder.
 

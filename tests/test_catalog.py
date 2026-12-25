@@ -44,6 +44,7 @@ class Default(unittest.TestCase):
 
     def setUp(self):
         self.text = (ROOT / "catalog.default.md").read_text()
+        self.authors = (ROOT / "authors.default.md").read_text()
         self.head, self.sections = index.parse(self.text)
         self.skills = [s for section in self.sections for s in section.skills]
 
@@ -54,6 +55,11 @@ class Default(unittest.TestCase):
         for section in self.sections:
             self.assertTrue(section.commit and section.scanned, section.repo)
             self.assertRegex("\n".join(section.info), r"(?m)^AI review: ")
+
+    def test_every_default_author_is_trusted(self):
+        listed = set(filter(None, map(index.AUTHOR.fullmatch, self.authors.splitlines())))
+        self.assertEqual(len(listed), self.authors.count("\n- "))
+        self.assertLessEqual({s.repo.split("/")[0] for s in self.sections}, {match[1] for match in listed})
 
     def test_the_right_skills_are_on(self):
         self.assertEqual({s.name for s in self.skills if s.on}, ON)

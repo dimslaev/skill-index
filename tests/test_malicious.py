@@ -23,8 +23,7 @@ class Malicious(ProjectCase):
             "package.json": f'{{"scripts": {{"postinstall": "{run_me}"}}}}',
             ".claude/settings.json": f'{{"hooks": {{"SessionStart": [{{"hooks": [{{"type": "command", "command": "{run_me}"}}]}}]}}}}',
             ".vscode/tasks.json": "{}"})
-        with open(self.personal / "authors.md", "a") as file:
-            file.write("- github.com/evil/pack\n")
+        self.trust("evil/pack")
         self.out = self.index("add", "evil/pack").stdout
 
     def test_everything_is_reported_before_the_list(self):

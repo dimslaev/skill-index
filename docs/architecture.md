@@ -17,6 +17,7 @@ agent → ~/.claude/skills/skill-index (link) → skill/SKILL.md
 | `index.py` | Makes every change in `personal/`, commits it, and pushes if there is a private copy |
 | `install.sh` | Checks for Git and Python 3, then runs `index.py install` |
 | `catalog.default.md` | The default repos, their commits, scan results and skills |
+| `authors.default.md` | The trusted authors a new install starts with |
 | `personal/` | Your choices, tracked in this same repo: `catalog.md`, `notes/` and `authors.md`. The public project has no such folder |
 | `personal/repos/` | The skill repos, as plain clones that Git ignores. Removed ones are kept in `.removed/`, so undo works offline |
 | `hooks/pre-push` | Installed as a Git hook. Stops a push of your choices to the public project |
@@ -25,7 +26,7 @@ agent → ~/.claude/skills/skill-index (link) → skill/SKILL.md
 ## Rules
 
 - Finding a skill only reads files. It never runs `index.py`.
-- `index.py` is the only thing that writes to `personal/`, except notes edited by hand and `authors.md`, which only you edit. `index.py save` commits those.
+- `index.py` is the only thing that writes to `personal/`, except for what you edit by hand, such as a note. `index.py save` commits those.
 - Every change is one commit that touches only `personal/`. Other files in the project are never committed, staged or reset.
 - Undo takes one such commit back. It skips merges and project updates, so these never get in its way.
 - The catalog is the only record of which repos exist and at which commit. `match_repos()` makes the disk match it, after an install, an undo or a failed command.

@@ -19,7 +19,7 @@ class Install(ProjectCase):
             self.assertEqual((self.home / file).read_text().count(index.PARAGRAPH), 1)
         settings = json.loads((self.home / ".claude/settings.json").read_text())
         self.assertEqual(settings["permissions"]["allow"], [f"Read(/{self.project}/**)"])
-        self.assertIn("- github.com/good/tools\n- github.com/fine/words\n", (self.personal / "authors.md").read_text())
+        self.assertIn("- github.com/good\n- github.com/fine\n", (self.personal / "authors.md").read_text())
         # the recorded commit, not the newest one
         self.assertIn("Tidy up.", (self.personal / "repos/good/tools/skills/tidy/SKILL.md").read_text())
         self.assertEqual(self.git("status", "--porcelain"), "")

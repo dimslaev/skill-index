@@ -64,8 +64,8 @@ class Failures(ProjectCase):
         self.install()
         self.index("remove", "fine/words")
         shutil.rmtree(self.personal / "repos/.removed")
-        write(self.personal / "authors.md", "- github.com/good/tools\n")
-        self.assertIn("fine/words is not on your list", self.index("undo").stdout)
+        write(self.personal / "authors.md", "- github.com/good\n")
+        self.assertIn("fine is not on your list", self.index("undo").stdout)
         self.assertFalse((self.personal / "repos/fine").exists())
 
     # a failed command changes nothing
@@ -152,11 +152,11 @@ class Failures(ProjectCase):
         self.install()
         new = self.remote("good/tools", {"tidy": "Second version."})
         self.index("update", "good/tools")
-        write(self.personal / "authors.md", "- github.com/fine/words\n")
+        write(self.personal / "authors.md", "- github.com/fine\n")
         self.assertIn("nothing was downloaded", self.index("update", "good/tools", check=False).stderr)
         self.assertEqual(self.index("update", "good/tools", "--accept", new, check=False).returncode, 1)
         out = self.index("update", "--check").stdout
-        self.assertIn("good/tools is no longer on your list", out)
+        self.assertIn("The author of good/tools is no longer on your list", out)
         self.assertIn("fine/words is up to date", out)
 
     def test_check_goes_on_after_a_repo_that_is_gone(self):
