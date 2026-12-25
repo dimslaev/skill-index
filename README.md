@@ -98,7 +98,7 @@ An agent needs 12 of 15 to be supported. Test one that is signed in on your comp
 
 [test_failures.py](tests/test_failures.py) checks that these still hold when a step fails or a repo does something odd. [test_project.py](tests/test_project.py) checks that commands never touch other files in the project, and that choices never end up in the public one.
 
-How it works: [architecture](docs/architecture.md) and [glossary](docs/glossary.md).
+How it works: [the user flows in pictures](docs/flows.md), [architecture](docs/architecture.md) and [glossary](docs/glossary.md).
 
 ## Credits
 
