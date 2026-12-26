@@ -99,7 +99,13 @@ On the new computer, clone your private repo instead of this one and run its `./
 
 ## How it works
 
-Everything is plain files in the folder you cloned. Your list of skills, your rules and the downloaded skills are in `personal/`. Every change is a Git commit, so you can undo it.
+Your agent sees one skill: skill-index. When a task comes up, it:
+
+1. Searches your list with `grep`. Each skill is one line, and only the ones that are on are read.
+2. Opens the one skill that fits.
+3. Adds your own rules for it, which win over the skill.
+
+It's all plain files in the folder you cloned. Your list, your rules and the downloaded skills are in `personal/`. Changes to your list and rules are Git commits, so you can undo them.
 
 [Architecture](docs/architecture.md) has the details.
 
@@ -107,4 +113,6 @@ Everything is plain files in the folder you cloned. Your list of skills, your ru
 
 The skills belong to their authors: [addyosmani](https://github.com/addyosmani/agent-skills), [mattpocock](https://github.com/mattpocock/skills), [blader](https://github.com/blader/humanizer) and [danicat](https://github.com/danicat/skills). They are downloaded from their own repos, with their licenses.
 
-To work on this project, start with [AGENTS.md](AGENTS.md).
+## Contribute
+
+Start with [AGENTS.md](AGENTS.md).
