@@ -2,7 +2,7 @@
 
 Replaces SkillSpector. The reasons are in [ADR 7](../adr/0007-agent-check.md).
 
-Serves these user stories in the [README](../../README.md#stay-safe): see what was found before anything is turned on, and make the final call on any security issue.
+Serves these user stories in [Stay safe](../user-stories.md#stay-safe): see what was found before anything is turned on, and make the final call on any security issue.
 
 ## User story
 
