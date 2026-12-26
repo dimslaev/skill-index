@@ -2,6 +2,7 @@ import fcntl
 import json
 import os
 import pty
+import select
 import shutil
 import subprocess
 import sys
@@ -255,6 +256,9 @@ commit {words}
         out, pressed = b"", False
         try:
             while True:
+                if pressed and not select.select([ours], [], [], 3)[0]:
+                    os.write(ours, key.encode())  # Python misses a Ctrl-C right between its question and its wait
+                    continue
                 try:
                     data = os.read(ours, 4096)
                 except OSError:  # how Linux says the other side closed
