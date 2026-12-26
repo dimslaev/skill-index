@@ -3,7 +3,7 @@
 url=$(printf %s "$2" | tr '[:upper:]' '[:lower:]')
 url=${url%/}
 case "${url%.git}" in
-  *[/:]dimslaev/skills-index) ;;
+  *[/:]dimslaev/skill-index | *[/:]dimslaev/skills-index) ;;  # the second is its old name
   *) exit 0 ;;
 esac
 while read -r _ new _; do

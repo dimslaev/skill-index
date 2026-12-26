@@ -48,7 +48,7 @@ def run(*command, cwd=None, env=None, check=True, stdin=subprocess.DEVNULL):
     return done
 
 
-PUBLIC = "dimslaev/skills-index"
+PUBLIC = "dimslaev/skill-index"
 FAKE_GH = """#!/bin/sh
 # Stands in for GitHub. GH holds: signed-in, and whether repos/<owner>/<repo> is private.
 echo "$@" >> "$GH/log"

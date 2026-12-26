@@ -250,7 +250,7 @@ class Hook(ProjectCase):
     def test_choices_are_not_pushed_to_the_public_project(self):
         self.install()
         for args in (("origin", "HEAD:main"), ("origin", "HEAD:refs/heads/mine"), ("--all", "origin"),
-                     (f"{index.PUBLIC}", "HEAD:main"), ("https://github.com/dimslaev/skills-index/", "HEAD:x")):
+                     (f"{index.PUBLIC}", "HEAD:main"), ("https://github.com/dimslaev/skill-index/", "HEAD:x")):
             out = self.push(*args)
             self.assertIn("would make your choices in personal/ public", out.stderr, args)
         # also when they were deleted later
@@ -277,10 +277,10 @@ class Hook(ProjectCase):
         def refuses(address):
             return subprocess.run([self.hook, "x", address], cwd=self.project, env=self.env, input=line, text=True,
                                   capture_output=True).returncode == 1
-        for address in ("git@github.com:dimslaev/skills-index.git", "ssh://git@github.com/dimslaev/skills-index",
-                        "https://GitHub.com/Dimslaev/Skills-Index.git/"):
+        for address in ("git@github.com:dimslaev/skill-index.git", "ssh://git@github.com/dimslaev/skill-index",
+                        "https://GitHub.com/Dimslaev/Skill-Index.git/", "https://github.com/dimslaev/skills-index"):  # its old name
             self.assertTrue(refuses(address), address)
-        for address in ("git@github.com:me/skills-index.git", "https://github.com/dimslaev/skills-index-2"):
+        for address in ("git@github.com:me/skill-index.git", "https://github.com/dimslaev/skill-index-2"):
             self.assertFalse(refuses(address), address)
 
     def test_after_the_private_copy_upstream_cannot_be_pushed_to(self):

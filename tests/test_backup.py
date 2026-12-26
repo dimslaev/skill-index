@@ -26,11 +26,11 @@ class Backup(ProjectCase):
 
     def fork(self, private="false"):
         """A clone of a fork, instead of the public project."""
-        shutil.copytree(self.remotes / PUBLIC, self.remotes / "me/skills-index")
-        write(self.gh / "repos/me/skills-index", private)
-        self.new_computer("me/skills-index")
+        shutil.copytree(self.remotes / PUBLIC, self.remotes / "me/skill-index")
+        write(self.gh / "repos/me/skill-index", private)
+        self.new_computer("me/skill-index")
         self.install()
-        return self.pushed("me/skills-index")
+        return self.pushed("me/skill-index")
 
     # making it
 
@@ -121,14 +121,15 @@ class Backup(ProjectCase):
     # never anywhere public
 
     def test_every_way_to_write_the_public_address(self):
-        for address in (index.PUBLIC, f"{index.PUBLIC}.git", f"{index.PUBLIC}/", "https://GitHub.com/DimSlaev/Skills-Index",
-                        "git@github.com:dimslaev/skills-index.git", "ssh://git@github.com/dimslaev/skills-index",
-                        "https://user:x@github.com/dimslaev/skills-index.git", "git@work:dimslaev/skills-index",
+        for address in (index.PUBLIC, f"{index.PUBLIC}.git", f"{index.PUBLIC}/", "https://GitHub.com/DimSlaev/Skill-Index",
+                        "git@github.com:dimslaev/skill-index.git", "ssh://git@github.com/dimslaev/skill-index",
+                        "https://user:x@github.com/dimslaev/skill-index.git", "git@work:dimslaev/skill-index",
+                        "https://github.com/dimslaev/skills-index", "git@github.com:dimslaev/skills-index.git",  # its old name
                         f"https://github.com/me/copy\n{index.PUBLIC}"):
             self.assertTrue(index.is_public_project(address), address)
             self.assertEqual(self.index("backup", address, "--yes", check=False).returncode, 1, address)
-        for address in (ADDRESS, "https://github.com/me/skills-index", "https://github.com/dimslaev/skills-index-2",
-                        "https://github.com/notdimslaev/skills-index", ""):
+        for address in (ADDRESS, "https://github.com/me/skill-index", "https://github.com/dimslaev/skill-index-2",
+                        "https://github.com/notdimslaev/skill-index", ""):
             self.assertFalse(index.is_public_project(address), address)
         self.assertIn("not backed up", self.index("list").stdout)
 
@@ -141,12 +142,12 @@ class Backup(ProjectCase):
         for args in ((), ("--yes",)):
             self.assertIn("is public", self.index("backup", *args, check=False).stderr)
         self.index("on", "prose")
-        self.assertEqual(self.pushed("me/skills-index"), start)
+        self.assertEqual(self.pushed("me/skill-index"), start)
         # the way out that the message gives
         self.git("remote", "rename", "origin", "fork")
         self.index("backup", "--yes")
         self.assertEqual(self.pushed(), self.git("rev-parse", "HEAD"))
-        self.assertEqual(self.pushed("me/skills-index"), start)
+        self.assertEqual(self.pushed("me/skill-index"), start)
 
     def test_a_public_repo_made_by_hand_is_refused(self):
         self.empty_repo("me/open", "false")
@@ -159,14 +160,14 @@ class Backup(ProjectCase):
         start = self.fork("true")
         write(self.gh / "signed-in", "")
         self.empty_repo("me/open", "false")
-        self.git("remote", "set-url", "--add", "--push", "origin", "https://github.com/me/skills-index")
+        self.git("remote", "set-url", "--add", "--push", "origin", "https://github.com/me/skill-index")
         for other in ("https://github.com/me/open", index.PUBLIC):
             self.git("remote", "set-url", "--add", "--push", "origin", other)
             self.assertIn("is public", self.index("backup", "--yes", check=False).stderr)
             self.git("remote", "set-url", "--delete", "--push", "origin", f"^{other}$")
-        self.assertEqual(self.pushed("me/skills-index"), start)
+        self.assertEqual(self.pushed("me/skill-index"), start)
         self.index("backup")
-        self.assertNotEqual(self.pushed("me/skills-index"), start)
+        self.assertNotEqual(self.pushed("me/skill-index"), start)
 
     def test_a_changed_origin_stops_the_pushes(self):
         self.private_copy()

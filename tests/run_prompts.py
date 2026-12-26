@@ -132,7 +132,7 @@ def main():
         env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_SYNC_PLUGINS", "CLAUDE_CODE_SYNC_SKILLS")}
         project = ROOT
         if not args.installed:
-            project = tmp / "skills-index"
+            project = tmp / "skill-index"
             shutil.copytree(ROOT, project, ignore=shutil.ignore_patterns("personal", ".git", "__pycache__"))
             git(project, ["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-qm", "Project"])
             (tmp / "home").mkdir()
