@@ -64,7 +64,10 @@ Agent:  Using code-review-and-quality
 
 Want something changed? Just say so:
 
-![Six things to say. "Turn on tdd": it is checked first, then your agent can use it. "With humanizer, never change quotes": your rule sticks, even after updates. "Add the repo owner/name": its skills join your list, all off, and you pick. "Update my skills": see what changed, then take it or keep the old one. "Undo that": takes back your last change. "Back up my skills": safe in your own private GitHub repo.](docs/diagrams/use.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/use-dark.svg">
+  <img src="docs/diagrams/use.svg" alt="Six things to say. &quot;Turn on tdd&quot;: it is checked first, then your agent can use it. &quot;With humanizer, never change quotes&quot;: your rule sticks, even after updates. &quot;Add the repo owner/name&quot;: its skills join your list, all off, and you pick. &quot;Update my skills&quot;: see what changed, then take it or keep the old one. &quot;Undo that&quot;: takes back your last change. &quot;Back up my skills&quot;: safe in your own private GitHub repo.">
+</picture>
 
 Say "show my skills" to see them all, or run `python3 index.py choose` in the `skill-index` folder for the checklist.
 
