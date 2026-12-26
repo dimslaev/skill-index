@@ -723,6 +723,19 @@ def start_backup(yes):
     print(f"Backed up to {origin}. Every change is pushed there from now on.")
 
 
+def put_hook():
+    """Put our Git hook in place, or its newest version. Returns whether it is there: a hook of the user's own, or ours
+    with their edits, is kept."""
+    ours, hook = ROOT / "hooks/pre-push", ROOT / git("rev-parse", "--git-common-dir") / "hooks/pre-push"
+    if hook.exists() and hook.read_bytes() != ours.read_bytes():
+        shipped = git("log", "--format=", "--raw", "--no-abbrev", "--", "hooks/pre-push")
+        if git("hash-object", "--no-filters", str(hook)) not in shipped:
+            return False
+    hook.parent.mkdir(exist_ok=True)
+    shutil.copy(ours, hook)
+    return True
+
+
 def guard():
     """Make it hard to push choices to the public project by hand, too."""
     origin = remote("origin")
@@ -730,15 +743,10 @@ def guard():
         git("remote", "add", "upstream", PUBLIC)
     if is_public_project(remote("upstream")):
         git("remote", "set-url", "--push", "upstream", "never-push-your-choices-to-the-public-project")
-    ours = ROOT / "hooks/pre-push"
-    hook = ROOT / git("rev-parse", "--git-common-dir") / "hooks/pre-push"
     if git("config", "--get-all", "core.hooksPath").splitlines()[:-1]:  # the last one is our own option
         print("\n! You use core.hooksPath, so nothing stops a `git push` of your choices to the public project.")
-    elif not hook.exists():
-        hook.parent.mkdir(exist_ok=True)
-        shutil.copy(ours, hook)
-    elif hook.read_bytes() != ours.read_bytes():
-        print(f"\n! {hook} already exists, so nothing stops a `git push` of your choices to the public project.")
+    elif not put_hook():
+        print("\n! You have a pre-push hook of your own, so nothing stops a `git push` of your choices to the public project.")
 
 
 def cmd_backup(args):
@@ -1356,6 +1364,11 @@ def cmd_note(args):
     print(f"Noted for {name}. All notes for it:\n{file.read_text()}")
 
 
+def cmd_save(args):
+    put_hook()  # this command also runs after an update of the project, which can bring a newer one
+    print("Everything is saved.")  # main() already commits and pushes what was edited by hand
+
+
 def last_change():
     """The newest commit that can be undone, as (commit, message), or nothing."""
     undone = re.findall(r"^undo (\w{40}) ", git("log", "--format=%s"), re.M)
@@ -1488,8 +1501,7 @@ def main(argv=None):
     command("note", cmd_note, "remember a rule for a skill",
             (["skill"], {}), (["text"], {"nargs": "+", "help": "the rule, in the user's words"}))
     command("undo", cmd_undo, "undo the last change")
-    # main() already commits and pushes what was edited by hand, before and after every command
-    command("save", lambda _: print("Everything is saved."), "save and back up what was edited by hand, such as a note")
+    command("save", cmd_save, "save and back up what was edited by hand, such as a note")
     command("describe", cmd_describe, "write a skill's catalog line",
             (["skill"], {}), (["text"], {"nargs": "+", "help": "what it does. [search, words]"}),
             (["--needs"], {"metavar": "NAMES", "help": "skills it can't work without, or an empty text for none"}))

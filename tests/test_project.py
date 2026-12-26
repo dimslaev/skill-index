@@ -292,8 +292,24 @@ class Hook(ProjectCase):
 
     def test_an_existing_hook_is_kept(self):
         write(self.hook, "#!/bin/sh\nexit 0\n")
-        self.assertIn("already exists, so nothing stops", self.install().stdout)
+        self.assertIn("hook of your own, so nothing stops", self.install().stdout)
+        self.index("save")
         self.assertEqual(self.hook.read_text(), "#!/bin/sh\nexit 0\n")
+
+    def test_our_hook_is_updated_with_the_project(self):
+        self.install()
+        first = self.hook.read_text()
+        for number, command in enumerate(("save", "install")):
+            newer = f"{first}# version {number}\n"
+            self.publish({"hooks/pre-push": newer})
+            self.git("pull", "-q", "--no-rebase", "--no-edit", "origin", "main")
+            self.assertNotIn("so nothing stops", self.index(command).stdout)
+            self.assertEqual(self.hook.read_text(), newer)
+        self.assertIn("would make your choices", self.push("origin", "HEAD:main").stderr)
+        # ours, but with a line of the user's
+        write(self.hook, f"{first}./my-checks\n")
+        self.assertIn("so nothing stops", self.install().stdout)
+        self.assertEqual(self.hook.read_text(), f"{first}./my-checks\n")
 
     def test_a_shared_hooks_folder_is_left_alone(self):
         shared = self.tmp / "hooks"
