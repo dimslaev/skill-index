@@ -1,8 +1,8 @@
 # Plan: an agent checks a skill when you turn it on
 
-Replaces SkillSpector. The reasons are in [ADR 7](../adr/0007-agent-check.md). Where this differs from the Safety part of [the version 1 decisions](decisions.md), this wins.
+Replaces SkillSpector. The reasons are in [ADR 7](../adr/0007-agent-check.md).
 
-Serves these lines of [PRODUCT.md](../../PRODUCT.md), under "Stay safe": see what was found before anything is turned on, and make the final call on any security issue.
+Serves these user stories in the [README](../../README.md#stay-safe): see what was found before anything is turned on, and make the final call on any security issue.
 
 ## User story
 
@@ -31,7 +31,7 @@ Done when:
 6. **Tests.** Replace `fake_skillspector.py` with a fake agent. Cover: nothing found, a concern, a failed check, changed files, several skills at once and no agent installed.
 7. **Default catalog.** List the flagged skills that are hidden now, turned off. Turn on `plain-english` and `less-is-more` from `danicat/skills`.
 8. **Real run.** Check the 8 default skills with both agents. The owner reviews any concern before the results ship with the catalog.
-9. **Docs.** Mark ADR 4 as replaced. Update the README, `skill/SKILL.md`, architecture, glossary, flows, decisions and diagrams. In PRODUCT.md, change the scan line to "I can see what the security check found before a skill is turned on."
+9. **Docs.** Done, together with the new README. After task 8, only the README's line that the skills on from the start have no saved check needs to go, and "Not checked" in the glossary.
 
 SkillSpector stays until task 8 passes. Tasks 5 and 9 land together.
 

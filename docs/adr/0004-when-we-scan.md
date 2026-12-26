@@ -1,6 +1,6 @@
 # 4. When we scan
 
-Accepted, 2026-12-25.
+Superseded by [7. An agent checks a skill when you turn it on](0007-agent-check.md), 2026-12-26.
 
 **Decision:** scan each skill folder with SkillSpector when a repo is added and before an update is accepted. Turning a skill on scans first if the current commit has no scan. The user's agent then reviews what the scan can't judge. HIGH or CRITICAL flags that skill, not its repo.
 

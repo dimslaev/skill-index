@@ -1,6 +1,6 @@
 # 5. One section per repo
 
-Accepted, 2026-12-25.
+Accepted, 2026-12-25. Changed by [7. An agent checks a skill when you turn it on](0007-agent-check.md): results are now on each skill's line, not the repo's.
 
 **Decision:** the catalog has one section per repo, with its commit and scan result, and one line per skill with its full path.
 
