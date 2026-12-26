@@ -1581,6 +1581,9 @@ def main(argv=None):
     except Stop as problem:
         print(safe(str(problem), "\n\t"), file=sys.stderr)
         return 1
+    except (KeyboardInterrupt, EOFError):  # Ctrl-C, or Ctrl-D at a question
+        print("\nStopped. Nothing more was changed.", file=sys.stderr)
+        return 130
     return 0
 
 
