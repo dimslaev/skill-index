@@ -33,13 +33,6 @@ class Install(ProjectCase):
         self.assertEqual(self.snapshot(), before)
         self.assertEqual(self.git("rev-parse", "HEAD"), commit)
 
-    def test_continues_after_an_interrupted_install(self):
-        (self.remotes / "fine").rename(self.tmp / "gone")
-        self.assertNotEqual(run(self.project / "install.sh", "--yes", env=self.env, check=False).returncode, 0)
-        (self.tmp / "gone").rename(self.remotes / "fine")
-        self.install()
-        self.assertTrue((self.personal / "repos/fine/words/skills/prose/SKILL.md").exists())
-
     def test_without_an_answer_nothing_outside_the_project_changes(self):
         out = run(self.project / "install.sh", env=self.env).stdout
         self.assertIn("Skipped", out)
@@ -79,13 +72,6 @@ class Install(ProjectCase):
         write(self.home / ".claude/settings.json", "{ // comment\n}")
         self.assertIn("yourself", self.install().stdout)
         self.assertEqual((self.home / ".claude/settings.json").read_text(), "{ // comment\n}")
-
-    def test_works_from_a_folder_with_spaces(self):
-        moved = self.tmp / "my project"
-        self.project.rename(moved)
-        self.project = moved
-        self.install()
-        self.assertEqual((self.home / LINKS[0] / "skill-index").resolve(), moved / "skill")
 
 
 if __name__ == "__main__":

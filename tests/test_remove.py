@@ -43,6 +43,13 @@ class Remove(ProjectCase):
         self.assertEqual(edit.read_text(), "my edit")
         self.assertIn("were changed", self.index("on", "ask", check=False).stderr)
 
+    def test_a_skill_that_still_needs_it_is_named(self):
+        self.installed()
+        self.add("new/pack", {"draw": "Fine."})
+        self.index("describe", "draw", "draw. [draw]", "--needs", "ask")
+        self.index("on", "draw", "--agent", "claude")
+        self.assertIn("! draw is on and needs ask.", self.index("remove", "good/tools").stdout)
+
     def test_unknown_repo(self):
         self.installed()
         self.assertIn("You have: good/tools, fine/words", self.index("remove", "no/such", check=False).stderr)

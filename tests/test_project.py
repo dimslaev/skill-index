@@ -71,6 +71,13 @@ class OneRepo(ProjectCase):
         self.assertEqual(self.git("log", "-2", "--format=%s"), "on: prose\ninstall")
         self.assertEqual(run("git", "for-each-ref", cwd=other, env=self.env).stdout, "")
 
+    def test_a_user_who_signs_commits_is_never_asked_to(self):
+        for key, value in (("commit.gpgsign", "true"), ("gpg.program", "false")):  # a signing program that always fails
+            run("git", "config", "--global", key, value, env=self.env)
+        self.install()
+        self.index("on", "prose")
+        self.assertEqual(self.git("log", "-1", "--format=%s"), "on: prose")
+
     def test_a_download_without_git_is_refused(self):
         shutil.rmtree(self.project / ".git")
         run("git", "init", "-q", self.tmp, env=self.env)  # an unrelated repo around it

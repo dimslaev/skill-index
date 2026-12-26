@@ -234,6 +234,12 @@ class Failures(ProjectCase):
         write(self.tidy().parent / "extra.md", "x")
         self.assertIn("skills/tidy/extra.md", self.index("on", "plan", check=False).stderr)
 
+    def test_needs_have_to_be_in_the_catalog(self):
+        self.installed()
+        before = self.catalog()
+        self.assertIn("no skill called nope", self.index("describe", "tidy", "x. [x]", "--needs", "ask nope", check=False).stderr)
+        self.assertEqual(self.catalog(), before)
+
     def test_needs_when_two_repos_share_a_name(self):
         self.installed()
         self.add("other/pack", {"ask": "Ask.", "deep": "Use ask."})
