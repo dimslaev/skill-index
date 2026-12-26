@@ -1,119 +1,92 @@
-# skill-index
+<p align="center">
+  <img src="https://cdn.jsdelivr.net/gh/dimslaev/skill-index@10f4b460bbeb02d83f304f6a6b00f04b2c59509b/docs/diagrams/banner.png" width="830" alt="skill-index: Skill manager for coding agents">
+</p>
 
-One skill that finds and uses all your others, in every agent you have.
+<p align="center">
+  One skill that finds and loads your other skills, in every agent.
+</p>
 
-Install the skills you want once. Your agent picks the right one for each task and loads only that one.
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="#security">Security</a> ·
+  <a href="#backup">Backup</a> ·
+  <a href="docs/architecture.md">Architecture</a>
+</p>
 
-✅ **One install, all your agents.** Claude Code, OpenCode, Pi and Freehand share the same skills.
-
-✅ **Saves context.** Your agent searches the list with `grep` and never reads the whole catalog. Skills that are off cost nothing.
-
-✅ **Picks by itself.** Work as usual. It says which skill it uses, and asks only when two do the same job.
-
-✅ **Ready to go.** Eight good skills are on from the start, and about 100 more are one request away.
-
-✅ **Add any skill.** Bring in a whole GitHub repo, or write your own.
-
-✅ **Security check.** Turning on a skill first starts a headless agent session with no tools, which reads the skill and reports anything suspicious.
-
-✅ **Yours to change.** Say "with humanizer, never change quotes" and it sticks, even after updates.
-
-✅ **Private backup.** Keep your choices in a private GitHub repo and restore them on a new computer.
+<table>
+  <tr>
+    <td width="50%" valign="top"><b>One install, every agent</b><br>Claude Code, OpenCode, Pi and Freehand link to the same catalog and skill files.</td>
+    <td width="50%" valign="top"><b>Optimized context</b><br>The agent runs <code>grep</code> on a catalog with one line per skill, then loads only the matching <code>SKILL.md</code>.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>Security scan</b><br>A headless agent scans each skill you turn on for prompt injection, data theft and destructive commands.</td>
+    <td width="50%" valign="top"><b>Persistent overrides</b><br>Per-skill memory in <code>personal/notes/&lt;skill&gt;.md</code> overrides the skill's own instructions.</td>
+  </tr>
+</table>
 
 ## Install
-
-🚀 **Run it**
 
 ```sh
 git clone https://github.com/dimslaev/skill-index.git && ./skill-index/install.sh
 ```
 
-🎯 **Pick your skills**
+The installer opens a checklist of the [full catalog](catalog.default.md):
 
-```
-Skills: 9 of 105 on, 1 changed
-addyosmani/agent-skills (4 of 26)
-  [ ] accessibility-engineering: audit a page against WCAG and fix what fails…
-  [x] api-and-interface-design: design an API or module boundary that stays stable.
-  [ ] browser-testing-with-devtools: check a page in a real browser…
-  [ ] ci-cd-and-automation: set up or change build, test and deploy pipelines.
-  …
-```
-
-💬 **Try it**
-
-Open a new agent session and say "review this branch".
-
-⚙️ **What it changes on your computer**
-
-It asks before each one:
-
-- Links skill-index into your agents' skills folders.
-- Adds a short paragraph to their instruction files, such as `~/.claude/CLAUDE.md`.
-- Lets Claude Code read the skills without asking each time.
+<p align="center">
+  <img src="https://cdn.jsdelivr.net/gh/dimslaev/skill-index@10f4b460bbeb02d83f304f6a6b00f04b2c59509b/docs/diagrams/checklist.png" width="640" alt="The checklist. Skills: 9 of 105 on, 1 changed. Under addyosmani/agent-skills, 4 of 26 are on. Each line has a tick box, the skill's name and what it does. api-and-interface-design is ticked.">
+</p>
 
 Needs Git and Python 3.9 or newer. Only Claude Code is tested so far.
 
-## Use
+## Usage
 
-Every skill in your list is either on or off:
+The agent matches each task against the skills that are on, and names the one it uses. If two do the same job, it asks.
 
-🟢 **On**: your agent uses it by itself whenever a task fits.
+Manage skills by prompting the agent:
 
-⚪ **Off**: your agent ignores it until you ask for it. It takes up no context.
+| Prompt | Result |
+|---|---|
+| "show my skills" | Lists all skills by repo, and which are on |
+| "turn on tdd" | Scans the skill, then turns it on |
+| "with humanizer, never change quotes" | Saves the rule to `personal/notes/humanizer.md` |
+| "add the repo owner/name" | Adds its skills to the catalog, all off |
+| "update my skills" | Shows the diff. You accept it or keep the old version |
+| "undo that" | Reverts your last change |
 
-So you just work as usual:
+To open the checklist again, run `python3 index.py choose` in the `skill-index` folder.
 
-```
-You:    review this branch
-Agent:  Using code-review-and-quality
-```
+## Security
 
-Want something changed? Just say so:
+A skill is a set of instructions the agent follows with access to your files and shell. Before one is turned on, a separate headless Claude Code or OpenCode session reads every file in its folder. That session has no tools, so a prompt injection in the skill can't run commands or touch your files. The default skills are not scanned.
 
-![Six things to say. "Turn on tdd": it is checked first, then your agent can use it. "With humanizer, never change quotes": your rule sticks, even after updates. "Add the repo owner/name": its skills join your list, all off, and you pick. "Update my skills": see what changed, then take it or keep the old one. "Undo that": takes back your last change. "Back up my skills": safe in your own private GitHub repo.](https://cdn.jsdelivr.net/gh/dimslaev/skill-index@6e4a48e69887c7764af7de9bce6af73bb33e7502/docs/diagrams/what-you-can-say.png)
+The scan reports:
 
-Say "show my skills" to see them all, or run `python3 index.py choose` in the `skill-index` folder for the checklist.
+- Prompt injection: hidden or encoded instructions, and text aimed at the scanner.
+- Theft of passwords, keys, tokens or private files.
+- Downloaded code that runs without asking you.
+- Destructive commands that run without asking you.
+- Changes to agent settings, permissions, hooks or MCP servers.
+- Behaviour the skill's description doesn't mention.
 
-## Stay safe
+Repos from authors who are not on [your trusted list](authors.default.md) are added only after you confirm.
 
-A skill is a set of instructions your agent follows on your computer. A bad one could tell it to leak your files or run something harmful.
+## Backup
 
-So before a skill is turned on, a separate agent reads it and looks for trouble. That agent has no tools, so even a skill that tricks it can't make it run anything or touch your files.
+Stores your catalog, overrides and trusted authors in a private GitHub repo.
 
-![You turn on a skill. A fresh agent reads it, with no commands, no files and no internet. If it finds nothing, the skill is turned on. If it has a concern, the skill stays off and you decide.](https://cdn.jsdelivr.net/gh/dimslaev/skill-index@6e4a48e69887c7764af7de9bce6af73bb33e7502/docs/diagrams/security-check.png)
+1. **Back up.** Say "back up my skills" once. Every later change is pushed automatically.
+2. **Restore.** On a new computer, clone your private repo instead of this one, and run its `./install.sh`.
 
-Only you can approve a skill with a concern, by typing its name in a terminal. Your agent is told never to do it for you.
+Needs GitHub's `gh` tool, signed in. Without a backup, they exist only on your computer.
 
-Good to know:
+## Repos
 
-- The check can miss things.
-- It sends the skill's text to your agent's model provider.
-- The eight skills that start on have not been checked yet.
-- Your agent asks before it adds a repo from an author who is not on [your list](authors.default.md).
+The default repos are:
 
-## Move to a new computer
+- [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)
+- [mattpocock/skills](https://github.com/mattpocock/skills)
+- [blader/humanizer](https://github.com/blader/humanizer)
+- [danicat/skills](https://github.com/danicat/skills)
 
-Say "back up my skills" once, and every change after that is saved to your own private GitHub repo. This needs GitHub's `gh` tool, signed in.
-
-On the new computer, clone your private repo instead of this one and run its `./install.sh`.
-
-## How it works
-
-Your agent sees one skill: skill-index. When a task comes up, it:
-
-1. Searches your list with `grep`. Each skill is one line, and only the ones that are on are read.
-2. Opens the one skill that fits.
-3. Adds your own rules for it, which win over the skill.
-
-It's all plain files in the folder you cloned. Your list, your rules and the downloaded skills are in `personal/`. Changes to your list and rules are Git commits, so you can undo them.
-
-[Architecture](docs/architecture.md) has the details.
-
-## Credits
-
-The skills belong to their authors: [addyosmani](https://github.com/addyosmani/agent-skills), [mattpocock](https://github.com/mattpocock/skills), [blader](https://github.com/blader/humanizer) and [danicat](https://github.com/danicat/skills). They are downloaded from their own repos, with their licenses.
-
-## Contribute
-
-Start with [AGENTS.md](AGENTS.md).
+Add as many as you want with `add repo https://github.com/owner/name`. Each skill belongs to its author and keeps its own license.
