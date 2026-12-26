@@ -71,6 +71,13 @@ class OneRepo(ProjectCase):
         self.assertEqual(self.git("log", "-2", "--format=%s"), "on: prose\ninstall")
         self.assertEqual(run("git", "for-each-ref", cwd=other, env=self.env).stdout, "")
 
+    def test_a_user_who_signs_commits_is_never_asked_to(self):
+        for key, value in (("commit.gpgsign", "true"), ("gpg.program", "false")):  # a signing program that always fails
+            run("git", "config", "--global", key, value, env=self.env)
+        self.install()
+        self.index("on", "prose")
+        self.assertEqual(self.git("log", "-1", "--format=%s"), "on: prose")
+
     def test_a_download_without_git_is_refused(self):
         shutil.rmtree(self.project / ".git")
         run("git", "init", "-q", self.tmp, env=self.env)  # an unrelated repo around it
@@ -292,8 +299,24 @@ class Hook(ProjectCase):
 
     def test_an_existing_hook_is_kept(self):
         write(self.hook, "#!/bin/sh\nexit 0\n")
-        self.assertIn("already exists, so nothing stops", self.install().stdout)
+        self.assertIn("hook of your own, so nothing stops", self.install().stdout)
+        self.index("save")
         self.assertEqual(self.hook.read_text(), "#!/bin/sh\nexit 0\n")
+
+    def test_our_hook_is_updated_with_the_project(self):
+        self.install()
+        first = self.hook.read_text()
+        for number, command in enumerate(("save", "install")):
+            newer = f"{first}# version {number}\n"
+            self.publish({"hooks/pre-push": newer})
+            self.git("pull", "-q", "--no-rebase", "--no-edit", "origin", "main")
+            self.assertNotIn("so nothing stops", self.index(command).stdout)
+            self.assertEqual(self.hook.read_text(), newer)
+        self.assertIn("would make your choices", self.push("origin", "HEAD:main").stderr)
+        # ours, but with a line of the user's
+        write(self.hook, f"{first}./my-checks\n")
+        self.assertIn("so nothing stops", self.install().stdout)
+        self.assertEqual(self.hook.read_text(), f"{first}./my-checks\n")
 
     def test_a_shared_hooks_folder_is_left_alone(self):
         shared = self.tmp / "hooks"

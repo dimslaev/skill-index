@@ -58,7 +58,7 @@ To open the checklist again, run `python3 index.py choose` in the `skill-index` 
 
 ## Security
 
-A skill is a set of instructions the agent follows with access to your files and shell. Before one is turned on, a separate headless Claude Code or OpenCode session reads every file in its folder. That session has no tools, so a prompt injection in the skill can't run commands or touch your files. The default skills are not scanned.
+A skill is a set of instructions the agent follows with access to your files and shell. Before one is turned on, a separate headless Claude Code or OpenCode session reads every file in its folder. That session has no tools, so a prompt injection in the skill can't run commands or touch your files. The default skills are not scanned until you ask, such as "scan humanizer".
 
 The scan reports:
 

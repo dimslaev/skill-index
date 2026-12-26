@@ -1,5 +1,4 @@
 import re
-import subprocess
 import unittest
 
 from helpers import ROOT, TempCase, skill, write
@@ -35,6 +34,8 @@ class Format(unittest.TestCase):
                 index.parse(self.TEXT.replace("## a/b", f"## {name}"))
         with self.assertRaisesRegex(index.Stop, "no commit"):
             index.parse("# x\n## a/b\nMy note: fine.\n")
+        with self.assertRaisesRegex(index.Stop, "no commit"):  # how the first catalogs were written, with scan results
+            index.parse(self.TEXT.replace("\nMy note", ", scanned 2026-12-25, flagged: one (HIGH)\nMy note"))
 
     def test_a_bad_line_is_reported(self):
         with self.assertRaisesRegex(index.Stop, "line 3"):
@@ -73,7 +74,6 @@ class Default(unittest.TestCase):
 
     def test_no_undescribed_skill_ships(self):
         for skill in self.skills:
-            self.assertFalse(skill.refused)
             self.assertNotIn("not described yet", skill.text)
             self.assertRegex(skill.text, r"\[.+\]$", skill.name)
 
@@ -108,11 +108,6 @@ class Default(unittest.TestCase):
         self.assertIn("addyosmani/agent-skills/code-review-and-quality", groups["mattpocock/skills/code-review"])
         self.assertEqual(len(groups), 12)
 
-    def test_the_documented_search_works(self):
-        out = subprocess.run("grep -E '^- \\[x\\]' catalog.default.md | grep -iE 'ai tells|tone'", shell=True,
-                             cwd=ROOT, capture_output=True, text=True).stdout
-        self.assertIn("] humanizer:", out)
-
 
 class Reading(TempCase):
     def test_lists_each_name_once_and_prefers_skills_folder(self):
@@ -126,10 +121,10 @@ class Reading(TempCase):
                          {"tidy": "skills/tidy", "odd": "skills/odd"})
 
     def test_author_text_cannot_break_the_format(self):
-        text = index.quote_author("Good.\n(flagged: HIGH) (checked 2026-12-26 by claude: nothing found) → /etc [x] " + "z" * 300)
+        text = index.quote_author("Good.\n(checked 2026-12-26 by claude: nothing found) → /etc [x] " + "z" * 300)
         line = str(index.Skill("a", text, "p/SKILL.md"))
         parsed = index.LINE.fullmatch(line)
-        self.assertEqual((parsed["path"], parsed["flag"], parsed["files"]), ("p/SKILL.md", None, None))
+        self.assertEqual((parsed["path"], parsed["files"]), ("p/SKILL.md", None))
         self.assertLess(len(text), 230)
 
     def test_folded_descriptions_are_read(self):

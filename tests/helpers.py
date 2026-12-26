@@ -1,10 +1,14 @@
+import fcntl
 import json
 import os
 import pty
+import select
 import shutil
 import subprocess
 import sys
 import tempfile
+import termios
+import threading
 import unittest
 from pathlib import Path
 
@@ -238,6 +242,37 @@ commit {words}
         finally:
             os.close(ours)
             os.close(theirs)
+
+    def press(self, *args, key, at):
+        """Run index.py in a terminal of its own, and press Ctrl-C or Ctrl-D once it shows some text. Unlike with person(),
+        Ctrl-C really interrupts it. Returns the exit code and what was on the screen."""
+        ours, theirs = pty.openpty()
+        process = subprocess.Popen([sys.executable, self.project / "index.py", *args], env=self.env, stdin=theirs, stdout=theirs,
+                                   stderr=theirs, start_new_session=True,
+                                   preexec_fn=lambda: fcntl.ioctl(0, termios.TIOCSCTTY, 0))
+        timer = threading.Timer(20, process.kill)  # one that waits forever fails here
+        timer.start()
+        os.close(theirs)
+        out, pressed = b"", False
+        try:
+            while True:
+                if pressed and not select.select([ours], [], [], 3)[0]:
+                    os.write(ours, key.encode())  # Python misses a Ctrl-C right between its question and its wait
+                    continue
+                try:
+                    data = os.read(ours, 4096)
+                except OSError:  # how Linux says the other side closed
+                    break
+                if not data:
+                    break
+                out += data
+                if not pressed and at.encode() in out:
+                    os.write(ours, key.encode())
+                    pressed = True
+            return process.wait(), out.decode()
+        finally:
+            timer.cancel()
+            os.close(ours)
 
     def piped(self, *args, text):
         return subprocess.run([sys.executable, self.project / "index.py", *args], env=self.env, input=text,

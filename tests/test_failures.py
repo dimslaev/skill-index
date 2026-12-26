@@ -169,9 +169,25 @@ class Failures(ProjectCase):
     def test_checks_are_kept_when_the_user_stops_at_the_question(self):
         self.installed()
         self.add("new/pack", {"draw": "Fine.", "steal": "EVIL"})
-        self.assertEqual(self.person("on", "draw", "steal", "--agent", "claude", types="\x03").returncode, 1)
+        code, out = self.press("on", "draw", "steal", "--agent", "claude", key="\x03", at="to turn it on anyway")
+        self.assertEqual(code, 130, out)
         self.assertEqual((self.is_on("draw"), self.is_on("steal")), (True, False))
         self.assertIn(": concerns, files ", self.line("steal"))
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_stopping_at_a_question_changes_nothing_and_shows_no_traceback(self):
+        self.installed()
+        self.add("new/pack", {"draw": "Fine."})
+        before = self.snapshot()
+        shutil.rmtree(self.home / ".freehand")
+        for key in ("\x03", "\x04"):
+            for args, at in ((("on", "draw"), "Which agent?"), (("add", "other/things"), "Add it?"), (("install",), "Do this?")):
+                code, out = self.press(*args, key=key, at=at)
+                self.assertEqual(code, 130, out)
+                self.assertIn("Stopped. Nothing more was changed.", out)
+                self.assertNotIn("Traceback", out)
+        self.assertEqual({**before, **self.snapshot()}, before)
+        self.assertFalse((self.home / ".freehand").exists())
         self.assertEqual(self.git("status", "--porcelain"), "")
 
     def test_undo_never_turns_on_a_concern_nobody_approved(self):
@@ -217,6 +233,12 @@ class Failures(ProjectCase):
         self.index("on", "ask")
         write(self.tidy().parent / "extra.md", "x")
         self.assertIn("skills/tidy/extra.md", self.index("on", "plan", check=False).stderr)
+
+    def test_needs_have_to_be_in_the_catalog(self):
+        self.installed()
+        before = self.catalog()
+        self.assertIn("no skill called nope", self.index("describe", "tidy", "x. [x]", "--needs", "ask nope", check=False).stderr)
+        self.assertEqual(self.catalog(), before)
 
     def test_needs_when_two_repos_share_a_name(self):
         self.installed()

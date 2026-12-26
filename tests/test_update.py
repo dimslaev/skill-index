@@ -1,3 +1,4 @@
+import shutil
 import unittest
 
 from helpers import ProjectCase
@@ -43,6 +44,19 @@ class Update(ProjectCase):
         self.index("undo")
         self.assertEqual(self.catalog(), self.before)
         self.assertNotIn("twice", self.tidy())
+
+    def test_skills_the_author_removed_are_named_and_go(self):
+        for name in ("tidy", "plan"):
+            shutil.rmtree(self.remotes / "good/tools/skills" / name)
+        sha = self.remote("good/tools", {})
+        out = self.index("update", "good/tools").stdout
+        self.assertIn("! tidy was on, but the author removed it.", out)
+        self.assertNotIn("plan was on", out)
+        self.assertIn("\nRemoved skills: plan, tidy\n", out)
+        self.assertEqual(self.catalog(), self.before)
+        self.index("update", "good/tools", "--accept", sha)
+        self.assertNotRegex(self.catalog(), r"\] (tidy|plan): ")
+        self.assertIn("] ask: ", self.catalog())
 
     def test_checks_only_skills_that_are_on_and_changed(self):
         self.index("on", "plan")
@@ -94,6 +108,21 @@ class Update(ProjectCase):
         self.index("update", "fine/words")
         self.index("update", "fine/words", "--accept", sha)
         self.index("on", "prose")
+
+    def test_changes_in_files_that_skills_use_elsewhere_are_shown(self):
+        shared = {"skills/shared.md": "One.", "rules/a.md": "One.", "rules/b.md": "One.", "README.md": "One."}
+        self.add("new/pack", {"draw": "NEARBY", "paint": "Follow `../../rules/a.md`. See README.md.", "off": "Use ../../rules/b.md"},
+                 shared)
+        self.index("on", "draw", "paint", "--agent", "claude")  # the check of draw says it uses ../shared.md
+        self.remote("new/pack", {}, {name: "A harmful line." for name in shared})
+        out = self.index("update", "new/pack").stdout
+        self.assertIn("Changes in skills that are on:\nnone\n", out)
+        _, _, outside = out.partition("No check reads them:\n")
+        self.assertTrue(outside.startswith("  rules/a.md, used by paint\n  skills/shared.md, used by draw\n"), outside)
+        self.assertEqual(outside.count("+A harmful line."), 2)
+
+        self.remote("good/tools", {}, {"README.md": "Hi."})
+        self.assertNotIn("No check reads them", self.index("update", "good/tools", "--agent", "claude").stdout)
 
     def test_only_a_version_that_was_shown_can_be_accepted(self):
         for sha in (self.new, "HEAD", "../../x"):

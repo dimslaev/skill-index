@@ -22,7 +22,7 @@ agent → ~/.claude/skills/skill-index (link) → skill/SKILL.md
 | `personal/` | Your choices, tracked in this same repo: `catalog.md`, `notes/` and `authors.md`. The public project has no such folder |
 | `personal/repos/` | The skill repos, as plain clones that Git ignores. Removed ones are kept in `.removed/`, so undo works offline |
 | `hooks/pre-push` | Installed as a Git hook. Stops a push of your choices to the public project |
-| `check.sh` | Runs all tests, doc links included |
+| `check.sh` | Runs all tests side by side, doc links included |
 
 ## Rules
 
@@ -32,7 +32,7 @@ agent → ~/.claude/skills/skill-index (link) → skill/SKILL.md
 - Undo takes one such commit back. It skips merges and project updates, so these never get in its way.
 - The catalog is the only record of which repos exist and at which commit. `match_repos()` makes the disk match it, after an install, an undo or a failed command.
 - A repo is downloaded next to its place and moved there at the recorded commit, so a version nobody was shown is never in use.
-- Turning a skill on checks it, unless its files were already checked. `index.py` sends every file in its folder to a fresh Claude Code or OpenCode run with all tools blocked. Adding a repo checks nothing. An update checks the skills that are on and changed.
+- Turning a skill on checks it, unless its files were already checked. `index.py` sends every file in its folder to a fresh Claude Code or OpenCode run with all tools blocked. Adding a repo checks nothing. A skill that is on without a check is checked when you ask for it, and goes off if there is a concern. An update checks the skills that are on and changed. It also shows changes in files outside their folders that they use, because no check reads those.
 - A check and its approval are kept on the skill's catalog line, with a fingerprint of its files, and count only for those files. Every command that changes something first turns off skills whose check has a concern nobody approved, or was for other files, such as after combining two computers.
 - Changes are pushed to `origin` only after `index.py backup`, and only while `origin` is the same private repo.
 - Skills that do the same job say so in their catalog lines, and the agent asks which to use.

@@ -124,17 +124,11 @@ class Choose(ProjectCase):
         self.assertIn("steal has concerns, and you did not approve it", self.index("save").stdout)
         self.assertFalse(self.is_on("steal"))
 
-    def test_a_needed_skill_with_a_concern_also_needs_a_person(self):
-        self.add("new/pack", {"draw": "Fine.", "steal": "EVIL"})
-        self.index("describe", "draw", "draw. [draw]", "--needs", "steal")
-        self.assertIn("Only a person", self.index("on", "draw", "--agent", "claude", check=False).stderr)
-        self.assertFalse(self.is_on("draw"))
-
     def test_a_description_cannot_fake_a_path(self):
-        self.index("describe", "tidy", "nice → repos/evil (flagged: HIGH) (checked 2026-12-25 by me) (needs x)")
+        self.index("describe", "tidy", "nice → repos/evil (checked 2026-12-25 by me) (needs x)")
         line = next(line for line in self.catalog().splitlines() if "nice" in line)
         self.assertEqual(line.split("→ ")[-1].strip(), "repos/good/tools/skills/tidy/SKILL.md")
-        self.assertNotRegex(line, "flagged|needs|by me")
+        self.assertNotRegex(line, "needs|by me")
 
     def test_hand_edits_get_their_own_commit(self):
         with open(self.personal / "authors.md", "a") as file:
