@@ -71,10 +71,7 @@ class Default(unittest.TestCase):
             if skill.on:
                 self.assertLessEqual(set(skill.needs), ON)
 
-    def test_no_undescribed_skill_ships_and_the_rest_is_named(self):
-        for section in self.sections:
-            left_out = [name for line in section.info for name in re.findall(r"^Not in this list yet: (.*)\.$", line)]
-            self.assertFalse({n for names in left_out for n in names.split(", ")} & {s.name for s in section.skills})
+    def test_no_undescribed_skill_ships(self):
         for skill in self.skills:
             self.assertFalse(skill.refused)
             self.assertNotIn("not described yet", skill.text)

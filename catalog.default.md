@@ -4,7 +4,6 @@ One line per skill. `[x]` is on. Change it with `index.py`, not by hand.
 
 ## addyosmani/agent-skills
 commit 702dac3bb2282d8c88c003acb15070e21331cd08
-Not in this list yet: context-engineering, security-and-hardening, shipping-and-launch.
 AI review: nothing harmful found. Read in full: code-simplification, code-review-and-quality, planning-and-task-breakdown (the checklists of the last two searched, not read in full). The others were searched for risky commands, hidden text, credentials and actions taken without asking, not read in full. The repo has .claude and .gemini settings, so never start an agent inside it.
 
 - [ ] accessibility-engineering: audit a page against WCAG and fix what fails. New UI → frontend-ui-engineering. [a11y, wcag, screen reader, axe, contrast, keyboard] → repos/addyosmani/agent-skills/skills/accessibility-engineering/SKILL.md
@@ -14,6 +13,7 @@ AI review: nothing harmful found. Read in full: code-simplification, code-review
 - [x] code-review-and-quality: review a change for correctness, readability, design, security and speed before merge. Same job as code-review. [review, pr, diff, merge, quality] → repos/addyosmani/agent-skills/skills/code-review-and-quality/SKILL.md
 - [x] code-simplification: make working code easier to read without changing what it does, such as AI-written code full of needless comments and checks. Prose → humanizer. [refactor, cleanup, slop, simplify, complex, readability] → repos/addyosmani/agent-skills/skills/code-simplification/SKILL.md
 - [ ] constraint-driven-development: write down a project's quality limits and stop agents lowering them. [quality bar, thresholds, coverage, gates] → repos/addyosmani/agent-skills/skills/constraint-driven-development/SKILL.md
+- [ ] context-engineering: set up what an agent knows about a project: rules files, specs and what to load when. Write the rules file itself → writing-for-agents. [context, rules, agents.md, claude.md, session] → repos/addyosmani/agent-skills/skills/context-engineering/SKILL.md
 - [ ] debugging-and-error-recovery: find the root cause of a failure step by step. Same job as diagnosing-bugs. [bug, error, crash, failing test, broken build] → repos/addyosmani/agent-skills/skills/debugging-and-error-recovery/SKILL.md
 - [ ] deprecation-and-migration: remove an old system or move users and data off it. [deprecate, migrate, legacy, schema change, sunset] → repos/addyosmani/agent-skills/skills/deprecation-and-migration/SKILL.md
 - [ ] documentation-and-adrs: record decisions as ADRs and keep docs in step with the code. Clear sentences → plain-english. [adr, docs, readme, decision] → repos/addyosmani/agent-skills/skills/documentation-and-adrs/SKILL.md
@@ -26,6 +26,8 @@ AI review: nothing harmful found. Read in full: code-simplification, code-review
 - [ ] observability-and-instrumentation: add logs, metrics, traces and alerts. [logging, metrics, tracing, alerts, monitoring] → repos/addyosmani/agent-skills/skills/observability-and-instrumentation/SKILL.md
 - [ ] performance-optimization: measure and fix slow pages, queries and code. [slow, performance, core web vitals, n+1, profiling] → repos/addyosmani/agent-skills/skills/performance-optimization/SKILL.md
 - [x] planning-and-task-breakdown: split a spec or clear requirements into small, ordered tasks. Plan not agreed yet → grill-me. [plan, tasks, breakdown, estimate, todo] → repos/addyosmani/agent-skills/skills/planning-and-task-breakdown/SKILL.md
+- [ ] security-and-hardening: find and fix weak spots in code that handles logins, user input, personal data or outside services. [security, owasp, auth, xss, injection, secrets, gdpr, dependencies] → repos/addyosmani/agent-skills/skills/security-and-hardening/SKILL.md
+- [ ] shipping-and-launch: prepare a production launch: checklist, staged rollout, monitoring and rollback. Build the pipeline → ci-cd-and-automation. [launch, release, deploy, rollback, checklist] → repos/addyosmani/agent-skills/skills/shipping-and-launch/SKILL.md
 - [ ] source-driven-development: check each choice against the official docs and cite them. [docs, official, api reference, outdated, cite] → repos/addyosmani/agent-skills/skills/source-driven-development/SKILL.md
 - [ ] spec-driven-development: write a spec with goals and limits before coding. [spec, prd, requirements, scope] → repos/addyosmani/agent-skills/skills/spec-driven-development/SKILL.md
 - [ ] test-driven-development: write a failing test first, then the code. Same job as tdd. [tdd, test first, red green refactor] → repos/addyosmani/agent-skills/skills/test-driven-development/SKILL.md
@@ -83,22 +85,27 @@ AI review: nothing harmful found. Read in full: humanizer. It has no scripts and
 
 ## danicat/skills
 commit a74f29db6f1fdf17bac9c773be3c826e46bf3033
-Not in this list yet: advocu, buffer-analytics, google-analytics, intercom, mcp-app-design, mega-drive-dev, search-analytics, showcase, skill-analytics.
 AI review: nothing harmful found. No skill here was read in full. All were searched for risky commands, hidden text, credentials and actions taken without asking. lyria can install Google's gemini-api tool by piping a script from the web into a shell, godoctor can install the author's own Go tools and add them to your agent's settings, and buffer can publish posts, after asking.
 
 - [ ] abstract: draw general principles out of facts and examples. [principles, lessons, generalize, concepts, distill] → repos/danicat/skills/workflows/abstract/SKILL.md
+- [ ] advocu: list, draft and update Google Developer Expert activities in Advocu. Needs an Advocu account. [gde, advocu, activities, community] → repos/danicat/skills/workflows/advocu/SKILL.md
 - [ ] agent-comms-guidelines: rules for short, clear chat replies from an agent. Text for others to read → plain-english. [replies, status update, concise, chat] → repos/danicat/skills/workflows/agent-comms-guidelines/SKILL.md
 - [ ] brainstorm: come up with three distinct, testable options, or more with parallel agents. Same job as idea-refine. [ideas, options, alternatives, creative] → repos/danicat/skills/workflows/brainstorm/SKILL.md
 - [ ] buffer: draft, schedule and publish social posts with the Buffer CLI. Needs a Buffer account. Write the posts → social-copy. [buffer, schedule, linkedin, bluesky, threads] → repos/danicat/skills/writing/buffer/SKILL.md
+- [ ] buffer-analytics: collect social post statistics from Buffer and report on them. Needs a Buffer account. Publish posts → buffer. [buffer, engagement, clicks, social media, sql] → repos/danicat/skills/analytics/buffer-analytics/SKILL.md
 - [ ] cat-verse-design: the brand rules of the author's own products. [brand, logo, icons, mascot] → repos/danicat/skills/design/cat-verse-design/SKILL.md
 - [ ] discovery: explore a problem widely before choosing, and rank the evidence. Options for a solution → brainstorm. [explore, unknowns, blind spots, evidence] → repos/danicat/skills/workflows/discovery/SKILL.md
 - [ ] double-diamond: run a large, unclear project in phases with several agents, from research to delivery. [multi-agent, phases, ambiguity, research] → repos/danicat/skills/workflows/double-diamond/SKILL.md
 - [ ] ebitengineer: build or fix a 2D game in Go with Ebitengine. A whole game from idea to build → vibe-game-developer. [game, go, golang, ebitengine, wasm, shader] → repos/danicat/skills/game-dev/ebitengineer/SKILL.md
 - [ ] game-design: design a 2D game through questions and write its design document. [game, gdd, mechanics, core loop] → repos/danicat/skills/game-dev/game-design/SKILL.md
 - [ ] godoctor: write, check and test Go code with the author's GoDoctor tools. [go, golang, lint, mutation testing, coverage] → repos/danicat/skills/coding/godoctor/SKILL.md
+- [ ] google-analytics: collect Google Analytics data for a site and report on it. Needs a Google login. Search data → search-analytics. [ga4, traffic, pageviews, visitors, sql] → repos/danicat/skills/analytics/google-analytics/SKILL.md
 - [ ] google-oss: license headers and disclaimers for open source by Google or its staff. [license, apache, compliance, google] → repos/danicat/skills/coding/google-oss/SKILL.md
+- [ ] intercom: send messages to agent sessions in other projects, or start new ones there. [sessions, agents, message, cross-project] → repos/danicat/skills/workflows/intercom/SKILL.md
 - [x] less-is-more: cut clutter from a product, interface, design or text. [simplify, scope, focus, clutter] → repos/danicat/skills/workflows/less-is-more/SKILL.md
 - [ ] lyria: make songs and music with Google Lyria. Needs a Google key or project. [music, song, soundtrack, ai audio] → repos/danicat/skills/media/lyria/SKILL.md
+- [ ] mcp-app-design: design, build or check an MCP App, an interface shown inside an AI chat. [mcp, app, ui, side panel] → repos/danicat/skills/design/mcp-app-design/SKILL.md
+- [ ] mega-drive-dev: program games and demos for the Sega Mega Drive and Mega CD. [sega, genesis, 68000, z80, retro, assembly] → repos/danicat/skills/game-dev/mega-drive-dev/SKILL.md
 - [ ] my-voice: write in the voice of the author, Daniela Petruzalek. Your own voice → humanizer. [style, persona, voice] (needs plain-english) → repos/danicat/skills/writing/my-voice/SKILL.md
 - [ ] pagespeed-insights: audit a live page with PageSpeed Insights. Fix slow code → performance-optimization. [lighthouse, core web vitals, lcp, cls, page speed] → repos/danicat/skills/analytics/pagespeed-insights/SKILL.md
 - [ ] parallel: split work over several agents at once. A large build with team leads → swarm-coding. [subagents, concurrent, orchestrate] → repos/danicat/skills/workflows/parallel/SKILL.md
@@ -108,7 +115,10 @@ AI review: nothing harmful found. No skill here was read in full. All were searc
 - [ ] procedural-sfx: make retro game sound effects from plain text scripts. [game sound, sfx, audio, synth] → repos/danicat/skills/game-dev/procedural-sfx/SKILL.md
 - [ ] qa-session: test an app live with a person, or build automated checks that record video. Its reports expect the author's intercom skill. [qa, manual testing, playwright, bug report] → repos/danicat/skills/agentic-agile/qa-session/SKILL.md
 - [ ] retrospective: run a retrospective with several agents. One coding session → retro. [retrospective, team, lessons, agile] → repos/danicat/skills/agentic-agile/retrospective/SKILL.md
+- [ ] search-analytics: collect Google Search Console data for a site and report on it. Needs a Google login. Improve the pages → seo-optimizer. [search console, ranking, clicks, impressions, sql] → repos/danicat/skills/analytics/search-analytics/SKILL.md
 - [ ] seo-optimizer: improve a docs site or blog for search engines and AI search. [seo, metadata, json-ld, robots.txt, llms.txt] → repos/danicat/skills/writing/seo-optimizer/SKILL.md
+- [ ] showcase: record a narrated demo video of a web app. [demo, video, voiceover, recording, release] → repos/danicat/skills/agentic-agile/showcase/SKILL.md
+- [ ] skill-analytics: read your past agent conversations to see which skills are used. [skills, usage, transcripts, tokens] → repos/danicat/skills/analytics/skill-analytics/SKILL.md
 - [ ] skill-optimizer: write, improve and test agent skills. Same job as writing-for-agents. [skill, description, triggers, evals] → repos/danicat/skills/workflows/skill-optimizer/SKILL.md
 - [ ] social-copy: write social posts for developers from git history or an interview. Schedule them → buffer. [linkedin, x, bluesky, launch, campaign] → repos/danicat/skills/writing/social-copy/SKILL.md
 - [ ] spike: answer one blocking technical question fast, with proof and a go or no-go. Throwaway design → prototype. [risk, feasibility, proof, go no-go] → repos/danicat/skills/workflows/spike/SKILL.md
