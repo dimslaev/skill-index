@@ -49,17 +49,24 @@ Needs Git and Python 3.9 or newer. Only Claude Code is tested so far.
 
 ## Use
 
-Work as usual. To change something, just tell your agent:
+Every skill in your list is either on or off:
 
-| Say | What happens |
-|---|---|
-| "show my skills" | Lists every skill and which are on |
-| "turn on tdd" | Checks the skill, then turns it on |
-| "add the repo owner/name" | Adds more skills from GitHub, or your own |
-| "with humanizer, never change quotes" | Remembers your rule every time |
-| "update my skills" | Shows what changed before you accept |
-| "undo that" | Takes back your last change |
-| "back up my skills" | Saves your choices to a private GitHub repo |
+🟢 **On**: your agent uses it by itself whenever a task fits.
+
+⚪ **Off**: your agent ignores it until you ask for it. It takes up no context.
+
+So you just work as usual:
+
+```
+You:    review this branch
+Agent:  Using code-review-and-quality
+```
+
+Want something changed? Just say so:
+
+![Six things to say. "Turn on tdd": it is checked first, then your agent can use it. "With humanizer, never change quotes": your rule sticks, even after updates. "Add the repo owner/name": its skills join your list, all off, and you pick. "Update my skills": see what changed, then take it or keep the old one. "Undo that": takes back your last change. "Back up my skills": safe in your own private GitHub repo.](docs/diagrams/use.svg)
+
+Say "show my skills" to see them all, or run `python3 index.py choose` in the `skill-index` folder for the checklist.
 
 ## Stay safe
 

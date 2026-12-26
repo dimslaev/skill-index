@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 776 856" role="img" aria-label="What you say to your agent, and what happens">
+<style>text{font-family:Inter,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.card{fill:#fff;stroke:#dfe3ea;stroke-width:1.5}.say{font-size:17px;font-weight:600;fill:#fff}.cap{font-size:15px;fill:#454b59}
+.name{font-size:17px;font-weight:600;fill:#16181d}.sname{font-size:13px;font-weight:600;fill:#16181d}.tag{font-size:14px;font-weight:600}.btn{font-size:15px;font-weight:600}
+.code{font-family:ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace;font-size:15px}.hand{font-size:15px;font-weight:600;fill:#5b4300}
+/* Without animation, every scene shows its end. */
+.track{fill:#1fa855}.knob{fill:#fff;transform:translateX(24px)}.track.t5{fill:#c9ced9}.knob.t5{transform:none}.scan{opacity:0}
+@media (prefers-reduced-motion:no-preference){
+.t1,.t5,.scan,.ok,.note,.p1,.p2,.p3,.new,.press,.spin,.got,.d1,.d2{animation:6s ease-in-out infinite}
+.track.t1{animation-name:green}.knob.t1{animation-name:right}.scan{animation-name:scan}.ok{animation-name:ok}
+.track.t5{animation-name:grey}.knob.t5{animation-name:left}.spin{animation-name:spin}
+.note{animation-name:stick}.p1{animation-name:pop1}.p2{animation-name:pop2}.p3{animation-name:pop3}
+.new{animation-name:new}.press{animation-name:press;transform-origin:106px 189px}.got{animation-name:got}.d1{animation-name:d1}.d2{animation-name:d2}}
+@keyframes green{0%,40%{fill:#c9ced9}46%,96%{fill:#1fa855}100%{fill:#c9ced9}}
+@keyframes right{0%,40%{transform:none}46%,96%{transform:translateX(24px)}100%{transform:none}}
+@keyframes scan{0%,10%{opacity:0}14%,34%{opacity:1}38%,100%{opacity:0}}
+@keyframes ok{0%,38%{opacity:0}42%,96%{opacity:1}100%{opacity:0}}
+@keyframes grey{0%,30%{fill:#1fa855}38%,96%{fill:#c9ced9}100%{fill:#1fa855}}
+@keyframes left{0%,30%{transform:translateX(24px)}38%,96%{transform:none}100%{transform:translateX(24px)}}
+@keyframes spin{0%,20%{transform:none}40%,100%{transform:rotate(-360deg)}}
+@keyframes stick{0%,12%{opacity:0;transform:translateY(-34px)}22%,96%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+@keyframes pop1{0%,10%{opacity:0;transform:translateX(-40px)}18%,96%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+@keyframes pop2{0%,18%{opacity:0;transform:translateX(-40px)}26%,96%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+@keyframes pop3{0%,26%{opacity:0;transform:translateX(-40px)}34%,96%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+@keyframes new{0%,14%{opacity:0}24%,96%{opacity:1}100%{opacity:0}}
+@keyframes press{0%,52%,62%,100%{transform:none}57%{transform:scale(.93)}}
+@keyframes d1{0%,10%{transform:none;opacity:1}28%,96%{transform:translateX(22px);opacity:0}100%{transform:none;opacity:0}}
+@keyframes d2{0%,34%{transform:none;opacity:0}36%{opacity:1}52%{transform:translateX(22px);opacity:1}54%,100%{transform:translateX(22px);opacity:0}}
+@keyframes got{0%,52%{opacity:0}60%,96%{opacity:1}100%{opacity:0}}</style>
+<rect width="776" height="856" rx="20" fill="#eef1f6"/>
+<!-- turn on tdd -->
+<g transform="translate(16 16)"><rect width="364" height="264" rx="16" fill="#f9fafc" stroke="#dfe3ea"/><path d="M28 50v16l16 -16z" fill="#3b5bfd"/><rect x="16" y="16" width="145" height="38" rx="12" fill="#3b5bfd"/><text class="say" x="88.5" y="41" text-anchor="middle">“turn on tdd”</text>
+<g transform="translate(52 100)" class=""><rect class="card" width="260" height="52" rx="12"/><text class="name" x="16" y="32">tdd</text><g transform="translate(194 12)"><rect class="track t1" width="52" height="28" rx="14"/><circle class="knob t1" cx="14" cy="14" r="10"/></g></g><g class="scan"><rect x="124" y="112" width="106" height="28" rx="14" fill="#fff4d6"/><text class="tag" x="177" y="131" text-anchor="middle" fill="#8a5a00">checking…</text></g><g class="ok"><rect x="124" y="112" width="106" height="28" rx="14" fill="#e3f7ea"/><text class="tag" x="177" y="131" text-anchor="middle" fill="#157a3c">✓ checked</text></g>
+<text class="cap" x="182" y="242" text-anchor="middle">Checked first. Then your agent can use it.</text></g>
+<!-- with humanizer, never change quotes -->
+<g transform="translate(396 16)"><rect width="364" height="264" rx="16" fill="#f9fafc" stroke="#dfe3ea"/><path d="M28 50v16l16 -16z" fill="#3b5bfd"/><rect x="16" y="16" width="340" height="38" rx="12" fill="#3b5bfd"/><text class="say" style="font-size:16px" x="186" y="41" text-anchor="middle">“with humanizer, never change quotes”</text>
+<g transform="translate(28 96)" class=""><rect class="card" width="250" height="52" rx="12"/><text class="name" x="16" y="32">humanizer</text><g transform="translate(184 12)"><rect class="track on" width="52" height="28" rx="14"/><circle class="knob on" cx="14" cy="14" r="10"/></g></g><g transform="translate(216 146) rotate(-4)"><g class="note"><rect width="124" height="64" rx="4" fill="#ffe27a"/><rect x="40" y="-8" width="44" height="16" rx="2" fill="#fff" opacity=".75" stroke="#e3e6ec"/><text class="hand" x="62" y="30" text-anchor="middle">never change</text><text class="hand" x="62" y="50" text-anchor="middle">quotes!</text></g></g>
+<text class="cap" x="182" y="242" text-anchor="middle">Your rule sticks, even after updates.</text></g>
+<!-- add the repo owner/name -->
+<g transform="translate(16 296)"><rect width="364" height="264" rx="16" fill="#f9fafc" stroke="#dfe3ea"/><path d="M28 50v16l16 -16z" fill="#3b5bfd"/><rect x="16" y="16" width="253" height="38" rx="12" fill="#3b5bfd"/><text class="say" x="142.5" y="41" text-anchor="middle">“add the repo owner/name”</text>
+<g transform="translate(28 104)"><path d="M0 26 L52 8 L104 26 V84 L52 102 L0 84Z" fill="#dfe5ff" stroke="#3b5bfd" stroke-width="2" stroke-linejoin="round"/><path d="M0 26L52 44L104 26M52 44V102" fill="none" stroke="#3b5bfd" stroke-width="2" stroke-linejoin="round"/><path d="M118 55h36m-8 -8l8 8l-8 8" fill="none" stroke="#9aa1b2" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(196 90)"><g class="p1"><rect class="card" width="140" height="32" rx="9"/><text class="sname" x="12" y="21">skill one</text><rect width="30" height="16" x="100" y="8" rx="8" fill="#c9ced9"/><circle cx="108" cy="16" r="5.5" fill="#fff"/></g></g><g transform="translate(196 130)"><g class="p2"><rect class="card" width="140" height="32" rx="9"/><text class="sname" x="12" y="21">skill two</text><rect width="30" height="16" x="100" y="8" rx="8" fill="#c9ced9"/><circle cx="108" cy="16" r="5.5" fill="#fff"/></g></g><g transform="translate(196 170)"><g class="p3"><rect class="card" width="140" height="32" rx="9"/><text class="sname" x="12" y="21">skill three</text><rect width="30" height="16" x="100" y="8" rx="8" fill="#c9ced9"/><circle cx="108" cy="16" r="5.5" fill="#fff"/></g></g>
+<text class="cap" x="182" y="242" text-anchor="middle">Its skills join your list, all off. You pick.</text></g>
+<!-- update my skills -->
+<g transform="translate(396 296)"><rect width="364" height="264" rx="16" fill="#f9fafc" stroke="#dfe3ea"/><path d="M28 50v16l16 -16z" fill="#3b5bfd"/><rect x="16" y="16" width="190" height="38" rx="12" fill="#3b5bfd"/><text class="say" x="111" y="41" text-anchor="middle">“update my skills”</text>
+<rect class="card" x="36" y="88" width="292" height="74" rx="12"/><rect x="48" y="98" width="268" height="25" rx="5" fill="#ffe9e7"/><rect class="new" x="48" y="127" width="268" height="25" rx="5" fill="#e3f7ea"/><text class="code" x="58" y="116" fill="#b42318">- Write one test</text><text class="code new" x="58" y="145" fill="#157a3c">+ Write one failing test</text><g class="press"><rect x="36" y="172" width="140" height="34" rx="10" fill="#3b5bfd"/><text class="btn" x="106" y="194" text-anchor="middle" fill="#fff">Accept</text></g><rect class="card" x="188" y="172" width="140" height="34" rx="10"/><text class="btn" x="258" y="194" text-anchor="middle" fill="#454b59">Keep old</text>
+<text class="cap" x="182" y="242" text-anchor="middle">See what changed. Take it or keep the old one.</text></g>
+<!-- undo that -->
+<g transform="translate(16 576)"><rect width="364" height="264" rx="16" fill="#f9fafc" stroke="#dfe3ea"/><path d="M28 50v16l16 -16z" fill="#3b5bfd"/><rect x="16" y="16" width="127" height="38" rx="12" fill="#3b5bfd"/><text class="say" x="79.5" y="41" text-anchor="middle">“undo that”</text>
+<g transform="translate(92 116)" class=""><rect class="card" width="236" height="52" rx="12"/><text class="name" x="16" y="32">tdd</text><g transform="translate(170 12)"><rect class="track t5" width="52" height="28" rx="14"/><circle class="knob t5" cx="14" cy="14" r="10"/></g></g><g transform="translate(56 142)"><g class="spin"><path d="M-13 -9A16 16 0 1 1 -16 3" fill="none" stroke="#3b5bfd" stroke-width="3.5" stroke-linecap="round"/><path d="M-15 -18V-7H-4" fill="none" stroke="#3b5bfd" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+<text class="cap" x="182" y="242" text-anchor="middle">Takes back your last change.</text></g>
+<!-- back up my skills -->
+<g transform="translate(396 576)"><rect width="364" height="264" rx="16" fill="#f9fafc" stroke="#dfe3ea"/><path d="M28 50v16l16 -16z" fill="#3b5bfd"/><rect x="16" y="16" width="199" height="38" rx="12" fill="#3b5bfd"/><text class="say" x="115.5" y="41" text-anchor="middle">“back up my skills”</text>
+<g transform="translate(26 116)"><rect x="8" width="68" height="46" rx="6" fill="#fff" stroke="#454b59" stroke-width="2.5"/><path d="M0 54H84" stroke="#454b59" stroke-width="5" stroke-linecap="round"/><path d="M20 15h44M20 24h32M20 33h38" class="" stroke="#3b5bfd" stroke-width="3.5" stroke-linecap="round"/></g><g transform="translate(254 116)"><rect x="8" width="68" height="46" rx="6" fill="#fff" stroke="#454b59" stroke-width="2.5"/><path d="M0 54H84" stroke="#454b59" stroke-width="5" stroke-linecap="round"/><path d="M20 15h44M20 24h32M20 33h38" class="got" stroke="#3b5bfd" stroke-width="3.5" stroke-linecap="round"/></g><path d="M120 142H142M222 142H244" stroke="#c3c8d4" stroke-width="2.5" stroke-dasharray="4 5"/><circle class="d1" cx="120" cy="142" r="5" fill="#3b5bfd"/><circle class="d2" cx="222" cy="142" r="5" fill="#3b5bfd"/><rect x="150" y="106" width="64" height="70" rx="14" fill="#3b5bfd"/><path d="M172 138v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#fff" stroke-width="3.5"/><rect x="166" y="137" width="32" height="24" rx="5" fill="#fff"/><circle cx="182" cy="149" r="3.5" fill="#3b5bfd"/>
+<text class="cap" x="182" y="242" text-anchor="middle">Safe in your own private GitHub repo.</text></g>
+</svg>
