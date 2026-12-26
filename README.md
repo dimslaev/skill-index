@@ -64,11 +64,7 @@ Agent:  Using code-review-and-quality
 
 Want something changed? Just say so:
 
-!["Turn on tdd": it is checked first, then your agent can use it. "With humanizer, never change quotes": your rule sticks, even after updates.](docs/diagrams/say-1.png)
-
-!["Add the repo owner/name": its skills join your list, all off, and you pick. "Update my skills": see what changed, then take it or keep the old one.](docs/diagrams/say-2.png)
-
-!["Undo that": takes back your last change. "Back up my skills": safe in your own private GitHub repo.](docs/diagrams/say-3.png)
+![Six things to say. "Turn on tdd": it is checked first, then your agent can use it. "With humanizer, never change quotes": your rule sticks, even after updates. "Add the repo owner/name": its skills join your list, all off, and you pick. "Update my skills": see what changed, then take it or keep the old one. "Undo that": takes back your last change. "Back up my skills": safe in your own private GitHub repo.](https://cdn.jsdelivr.net/gh/dimslaev/skill-index@6e4a48e69887c7764af7de9bce6af73bb33e7502/docs/diagrams/what-you-can-say.png)
 
 Say "show my skills" to see them all, or run `python3 index.py choose` in the `skill-index` folder for the checklist.
 
@@ -78,7 +74,7 @@ A skill is a set of instructions your agent follows on your computer. A bad one 
 
 So before a skill is turned on, a separate agent reads it and looks for trouble. That agent has no tools, so even a skill that tricks it can't make it run anything or touch your files.
 
-![You turn on a skill. A fresh agent reads it, with no commands, no files and no internet. If it finds nothing, the skill is turned on. If it has a concern, the skill stays off and you decide.](docs/diagrams/security-check.png)
+![You turn on a skill. A fresh agent reads it, with no commands, no files and no internet. If it finds nothing, the skill is turned on. If it has a concern, the skill stays off and you decide.](https://cdn.jsdelivr.net/gh/dimslaev/skill-index@6e4a48e69887c7764af7de9bce6af73bb33e7502/docs/diagrams/security-check.png)
 
 Only you can approve a skill with a concern, by typing its name in a terminal. Your agent is told never to do it for you.
 
