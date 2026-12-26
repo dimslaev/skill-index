@@ -15,17 +15,39 @@ Install the skills you want once. Your agent picks the right one for each task a
 
 ## Install
 
-You need Git and Python 3.9 or newer.
+You need Git and Python 3.9 or newer. Only Claude Code is tested so far.
 
 ```sh
-git clone https://github.com/dimslaev/skills-index.git
-cd skills-index
+git clone https://github.com/dimslaev/skill-index.git
+cd skill-index
 ./install.sh
 ```
 
-Tick the skills you want, then start a new agent session. Eight good ones are already on.
+What `install.sh` does:
 
-It sets up Claude Code, OpenCode, Pi and Freehand. Only Claude Code is tested so far.
+- Downloads the skill repos into the folder you cloned.
+- Links skill-index into the skills folder of each agent. It asks first.
+- Adds a short paragraph to your agents' instruction files, such as `~/.claude/CLAUDE.md`, so they know when to use it. It asks first.
+- Lets Claude Code read the skills without asking each time. It asks first.
+- Opens a checklist where you pick your skills:
+
+```
+Skills: 9 of 105 on, 1 changed
+addyosmani/agent-skills (4 of 26)
+  [ ] accessibility-engineering: audit a page against WCAG and fix what fails. New UI →
+  [x] api-and-interface-design: design an API or module boundary that stays stable.
+  [ ] browser-testing-with-devtools: check a page in a real browser through Chrome DevT
+  [ ] ci-cd-and-automation: set up or change build, test and deploy pipelines.
+  [x] code-review-and-quality: (not checked) review a change for correctness, readabili
+  [x] code-simplification: (not checked) make working code easier to read without chang
+  ...
+
+up/down move   space on/off   / search   enter save   q cancel
+```
+
+To open the checklist again later, run `python3 index.py choose`.
+
+When it is done, start a new agent session and say "show my skills".
 
 ## Use
 
