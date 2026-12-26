@@ -95,6 +95,21 @@ class Update(ProjectCase):
         self.index("update", "fine/words", "--accept", sha)
         self.index("on", "prose")
 
+    def test_changes_in_files_that_skills_use_elsewhere_are_shown(self):
+        shared = {"skills/shared.md": "One.", "rules/a.md": "One.", "rules/b.md": "One.", "README.md": "One."}
+        self.add("new/pack", {"draw": "NEARBY", "paint": "Follow `../../rules/a.md`. See README.md.", "off": "Use ../../rules/b.md"},
+                 shared)
+        self.index("on", "draw", "paint", "--agent", "claude")  # the check of draw says it uses ../shared.md
+        self.remote("new/pack", {}, {name: "A harmful line." for name in shared})
+        out = self.index("update", "new/pack").stdout
+        self.assertIn("Changes in skills that are on:\nnone\n", out)
+        _, _, outside = out.partition("No check reads them:\n")
+        self.assertTrue(outside.startswith("  rules/a.md, used by paint\n  skills/shared.md, used by draw\n"), outside)
+        self.assertEqual(outside.count("+A harmful line."), 2)
+
+        self.remote("good/tools", {}, {"README.md": "Hi."})
+        self.assertNotIn("No check reads them", self.index("update", "good/tools", "--agent", "claude").stdout)
+
     def test_only_a_version_that_was_shown_can_be_accepted(self):
         for sha in (self.new, "HEAD", "../../x"):
             self.assertIn("not shown yet", self.index("update", "good/tools", "--accept", sha, check=False).stderr)

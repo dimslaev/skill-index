@@ -1065,6 +1065,26 @@ def saved_checks(repo, sha):
     return REPOS / repo / ".git" / f"check-{sha}.json"
 
 
+def used_outside(section, shown, sha):
+    """Changed files that no check reads, but that a skill that is on uses: {file: [skills]}. A skill uses a file if its
+    check said so, or if one of its own files has the path."""
+    path, found = REPOS / section.repo, {}
+    on = [(skill, shown.folder(skill)) for skill in shown.skills if skill.on]
+    changed = [name for name in git("diff", "--name-only", "--no-renames", "-z", section.commit, sha, cwd=path).split("\0")
+               if name and not any(folder == "." or name.startswith(f"{folder}/") for _, folder in on)]
+    for skill, folder in on if changed else []:
+        text = git("grep", "-h", "-a", "-e", "", sha, "--", folder, cwd=path, check=False)
+        reports = [line for some in (section, shown) for s in some.skills if s.name == skill.name and s.check
+                   for line in s.check.report]
+        said = {os.path.normpath(where) for line in reports if line.startswith("not checked: ")
+                for where in (line[13:], os.path.join(folder, line[13:]))}
+        for name in changed:
+            if (os.path.relpath(name, folder) in text or "/" in name and name in text
+                    or any(name == where or name.startswith(f"{where}/") for where in said)):
+                found.setdefault(name, []).append(skill.name)
+    return dict(sorted(found.items()))
+
+
 def show_update(section, sha, agent):
     """Check and show a version. Returns the agent that was picked, so the user is asked once."""
     path, file = REPOS / section.repo, saved_checks(section.repo, sha)
@@ -1099,6 +1119,11 @@ def show_update(section, sha, agent):
             trees = [f"{c}:{'' if f == '.' else f}" for c, f in ((section.commit, before), (sha, after))]
             changes.append(f"! {skill.name} moved from {before} to {after}\n" + git(*DIFF, *trees, cwd=path))
     print("\nChanges in skills that are on:\n" + (safe("\n".join(filter(None, changes)), "\n\t") or "none"))
+    outside = used_outside(section, shown, sha)
+    if outside:
+        print("\nChanges in other files that these skills use. No check reads them:\n"
+              + safe("\n".join(f"  {name}, used by {', '.join(names)}" for name, names in outside.items()) + "\n"
+                     + git(*DIFF, section.commit, sha, "--", *(f":(literal){name}" for name in outside), cwd=path), "\n\t"))
     print(f"\nNothing has changed yet. Every change: git -C '{path}' {' '.join(DIFF)} {section.commit[:12]} {sha[:12]}"
           f"\nTo accept this version: {SCRIPT} update {section.repo} --accept {sha}")
     return agent
