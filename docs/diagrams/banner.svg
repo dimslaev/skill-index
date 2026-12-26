@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="830" height="200" viewBox="0 0 830 200" role="img" aria-label="skill-index: Skill manager for coding agents">
+<!-- Source of banner.png, drawn at twice this size with the Inter font. -->
+<rect x=".5" y=".5" width="829" height="199" rx="12" fill="#0d1117" stroke="#3d444d"/>
+<g transform="translate(217 58) scale(1.75)" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path stroke="#4b535d" d="M6 10h36M6 38h36"/><path stroke="#7f95ff" d="M6 24h22M34 24l3 3 6-7"/></g>
+<g font-family="Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"><text x="329" y="104" font-size="50" font-weight="700" letter-spacing="-1.5" fill="#f0f6fc">skill-index</text><text x="331" y="136" font-size="19" fill="#9198a1">Skill manager for coding agents</text></g>
+</svg>
