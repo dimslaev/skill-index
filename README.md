@@ -91,25 +91,11 @@ Good to know:
 - The eight skills that start on have not been checked yet.
 - Your agent asks before it adds a repo from an author who is not on [your list](authors.default.md).
 
-## Make it yours
+## Move to a new computer
 
-Give any skill your own rules. They win over the skill, and updates never touch them.
+Say "back up my skills" once, and every change after that is saved to your own private GitHub repo. This needs GitHub's `gh` tool, signed in.
 
-```mermaid
-flowchart LR
-  A["You say:<br>never change quotes"] --> B["Saved in<br>your notes"] --> C["Followed<br>every time"]
-```
-
-## Keep a private copy
-
-Say "back up my skills" to save your choices to your own private GitHub repo. This needs GitHub's `gh` tool, signed in. Nothing is pushed before you ask.
-
-```mermaid
-flowchart LR
-  A["Your choices"] -->|every change| B["Your private repo"] -->|clone and install| C["New computer"]
-```
-
-On a new computer, clone your private repo instead of this one and run its `./install.sh`.
+On the new computer, clone your private repo instead of this one and run its `./install.sh`.
 
 ## How it works
 
