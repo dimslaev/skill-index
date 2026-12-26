@@ -243,6 +243,47 @@ class Checks(ProjectCase):
         self.assertTrue(self.is_on("draw"))
         self.assertRegex(self.line("draw"), "by nobody: failed, files [0-9a-f]{40}, approved")
 
+    def unchecked(self, name):
+        """Leave a skill on without a check, like those that are on from the start."""
+        line = index.re.sub(r" \(checked .*?\)", "", self.line(name)).replace("- [ ]", "- [x]")
+        write(self.personal / "catalog.md", self.catalog().replace(self.line(name), line))
+        self.index("save")
+
+    def test_a_skill_that_is_on_can_be_checked(self):
+        self.unchecked("tidy")
+        self.index("note", "tidy", "x")
+        self.assertIn("Already on. Not checked: tidy.", self.index("on", "tidy").stdout)
+        self.assertEqual(self.calls(), [])
+        out = self.index("on", "tidy", "--agent", "claude").stdout
+        self.assertIn("tidy: nothing found\n  Does tidy.", out)
+        self.assertNotIn("On: ", out)
+        self.assertRegex(self.line("tidy"), r"^- \[x\] .*by claude fake-model: nothing found")
+        self.assertEqual(self.index("on", "tidy", "--agent", "claude").stdout, "Already on.\n")
+        self.assertEqual(self.checked(), ["tidy"])
+        self.assertIn("Undone: note: tidy", self.index("undo").stdout)  # a check is no change to undo
+
+    def test_a_skill_that_is_on_goes_off_when_its_check_has_a_concern(self):
+        self.add("new/pack", {"draw": "Fine.", "steal": "EVIL"})
+        self.index("describe", "draw", "draw. [draw]", "--needs", "steal")
+        self.unchecked("steal")
+        self.unchecked("draw")
+        out = self.index("on", "draw", "--agent", "claude", check=False)
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("steal: the check has concerns", out.stderr)
+        self.assertIn("so draw went off", out.stderr)  # it needs steal
+        self.assertEqual((self.is_on("draw"), self.is_on("steal")), (False, False))
+        self.person("on", "draw", types="steal")
+        self.assertEqual((self.is_on("draw"), self.is_on("steal")), (True, True))
+
+        # one that was checked before stays on, and says what it misses
+        self.index("off", "steal")
+        self.unchecked("steal")
+        out = self.index("on", "draw", "--agent", "claude", check=False)
+        self.assertIn("draw is on and needs steal", out.stdout)
+        self.assertIn("so steal went off", out.stderr)
+        self.assertIn("index.py' on new/pack/steal", out.stderr)
+        self.assertEqual((self.is_on("draw"), self.is_on("steal")), (True, False))
+
     # a concern
 
     def test_only_a_person_turns_on_a_skill_with_a_concern(self):

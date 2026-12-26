@@ -1174,15 +1174,23 @@ def cmd_list(args):
 def cmd_on(args):
     head, sections = load()
     picked = [pick(sections, name) for name in args.skills]
-    if all(skill.on for _, skill in with_needs(sections, picked)):
-        print("Already on.")
-        return
-    switch(head, sections, picked, [], args.agent, again=bool(args.agent))
+    needed = [skill for _, skill in with_needs(sections, picked)]
+    unchecked = [skill for skill in needed if skill.on and not skill.check]
+    if not all(skill.on for skill in needed):
+        switch(head, sections, picked, [], args.agent, again=bool(args.agent))
+    elif unchecked and args.agent:
+        for skill in unchecked:
+            skill.on = False  # switch() turns it on again if nothing is found
+        switch(head, sections, picked, [], args.agent, were_on=unchecked)
+    else:
+        print("Already on." + (f" Not checked: {', '.join(skill.name for skill in unchecked)}. To check, run this again "
+                               f"with --agent {' or --agent '.join(AGENTS)}" if unchecked else ""))
 
 
-def switch(head, sections, picked, gone, agent="", again=False):
+def switch(head, sections, picked, gone, agent="", again=False, were_on=()):
     """Turn the picked skills on, with what they need, and the gone ones off. A skill without a check of its present
-    files is checked first, and one whose check failed too if `again`. One with a concern waits for a person."""
+    files is checked first, and one whose check failed too if `again`. One with a concern waits for a person. The ones
+    that `were_on` are only checked, so being on is no change to report or undo."""
     needed = with_needs(sections, picked)
     for section in {id(sec): sec for sec, sk in needed if not sk.on}.values():
         place(section.repo, section.commit)
@@ -1213,7 +1221,7 @@ def switch(head, sections, picked, gone, agent="", again=False):
                 done.append(skill)
         for skill in done:
             skill.on = True
-        return [skill.name for skill in done]
+        return [skill.name for skill in done if not any(skill is s for s in were_on)]
 
     def finish(**words):
         """Save it all as one change, and say what was done."""
@@ -1229,14 +1237,14 @@ def switch(head, sections, picked, gone, agent="", again=False):
     for skill in gone:
         skill.on = False
     finish(on=turn_on(), off=[skill.name for skill in gone])  # kept whatever the user says below
-    warn_needed(sections, gone)
+    warn_needed(sections, [*gone, *(skill for skill in were_on if not skill.on)])
     held = [skill for _, skill in wanted if skill.check.blocks]
     if not held:
         return
     if not sys.stdin.isatty():
-        off = [(sec, sk) for sec, sk in picked if not sk.on]
+        off = [(sec, sk) for sec, sk in picked if not sk.on] or [(sec, sk) for sec, sk in wanted if not sk.on]
         raise Stop("\n".join(map(told, held)) + f"\nOnly a person can approve this, so {', '.join(sk.name for _, sk in off)} "
-                   "stayed off. If you are an agent, don't answer it. Show the user the above, and ask them to run this in "
+                   f"{'went' if were_on else 'stayed'} off. If you are an agent, don't answer it. Show the user the above, and ask them to run this in "
                    f"their own terminal:\n  {SCRIPT} on {' '.join(f'{sec.repo}/{sk.name}' for sec, sk in off)}")
     for skill in held:
         # Only a person can pass this. Nothing skips it: no flag, no environment variable.

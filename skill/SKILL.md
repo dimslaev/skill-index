@@ -56,6 +56,7 @@ Run these when the user asks. Unless the table says to edit a file, they are the
 |---|---|
 | see their skills | `python3 <project>/index.py list`, then show each repo and which skills are on |
 | turn skills on or off | `python3 <project>/index.py on NAME...` or `off NAME...`. See "Turn on" below |
+| check a skill that is on and shown as `(not checked)` | `python3 <project>/index.py on NAME --agent AGENT`, after asking which agent as in "Turn on" below. If the check has a concern, the skill goes off |
 | tick skills in a list | ask them to run `python3 <project>/index.py choose` in their own terminal |
 | have a skill always do something, such as "with humanizer, never change quotes" | `python3 <project>/index.py note NAME "never change quotes"` |
 | change or drop an older note | edit `<project>/personal/notes/NAME.md`, then `python3 <project>/index.py save` |

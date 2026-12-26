@@ -89,7 +89,7 @@ Good to know:
 
 - The check can miss things.
 - It sends the skill's text to your agent's model provider.
-- The eight skills that start on have not been checked yet.
+- The eight skills that start on have not been checked yet. Say "check humanizer" to check one.
 - Your agent asks before it adds a repo from an author who is not on [your list](authors.default.md).
 
 ## Move to a new computer
