@@ -90,11 +90,6 @@ class Add(ProjectCase):
         self.assertIn("no skills", self.index("add", "new/empty", check=False).stderr)
         self.assert_nothing_added()
 
-    def test_review_is_recorded(self):
-        self.index("review", "good/tools", "Read in full: tidy.\nNothing found.")
-        self.assertIn("\nAI review: Read in full: tidy. Nothing found.\n", self.catalog())
-        self.assertEqual(self.catalog().count("AI review: "), 1)
-
     def test_undo_takes_the_repo_away_again(self):
         self.trust("new/things")
         self.index("add", "new/things")

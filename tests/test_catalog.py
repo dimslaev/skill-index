@@ -11,7 +11,7 @@ ON = {"humanizer", "code-simplification", "grill-me", "code-review-and-quality",
 
 
 class Format(unittest.TestCase):
-    TEXT = ("# Skills\n\n## a/b\ncommit " + "1" * 40 + "\nAI review: fine.\n\n"
+    TEXT = ("# Skills\n\n## a/b\ncommit " + "1" * 40 + "\nMy note: fine.\n\n"
             "- [x] one: does one. [x, y] (needs two, three) (checked 2026-12-26 by opencode ollama/x:8b: concerns, files "
             + "2" * 40 + ", approved) → repos/a/b/one/SKILL.md\n  - summary: Does one.\n  - concern: SKILL.md:3 \"x → y\": Odd.\n"
             "- [ ] two: does two (really). One → one. [z] → repos/a/b/two/SKILL.md\n")
@@ -26,7 +26,7 @@ class Format(unittest.TestCase):
         self.assertEqual((two.on, two.needs, two.check, two.text), (False, [], None, "does two (really). One → one. [z]"))
 
     def test_other_line_ends_do_not_start_a_new_line(self):
-        odd = self.TEXT.replace("AI review: fine.", "AI review: fine.\u2028## c/d\x85## e/f\r## g/h\x0b")
+        odd = self.TEXT.replace("My note: fine.", "My note: fine.\u2028## c/d\x85## e/f\r## g/h\x0b")
         self.assertEqual([s.repo for s in index.parse(odd)[1]], ["a/b"])
 
     def test_a_section_has_to_be_a_repo_at_a_commit(self):
@@ -34,7 +34,7 @@ class Format(unittest.TestCase):
             with self.assertRaisesRegex(index.Stop, "line 3 is not a repo", msg=name):
                 index.parse(self.TEXT.replace("## a/b", f"## {name}"))
         with self.assertRaisesRegex(index.Stop, "no commit"):
-            index.parse("# x\n## a/b\nAI review: fine.\n")
+            index.parse("# x\n## a/b\nMy note: fine.\n")
 
     def test_a_bad_line_is_reported(self):
         with self.assertRaisesRegex(index.Stop, "line 3"):
@@ -58,7 +58,7 @@ class Default(unittest.TestCase):
             "addyosmani/agent-skills", "mattpocock/skills", "blader/humanizer", "danicat/skills"})
         for section in self.sections:
             self.assertTrue(section.commit, section.repo)
-            self.assertRegex("\n".join(section.info), r"(?m)^AI review: ")
+            self.assertEqual(section.info, [f"commit {section.commit}"])
 
     def test_every_default_author_is_trusted(self):
         listed = set(filter(None, map(index.AUTHOR.fullmatch, self.authors.splitlines())))
@@ -135,46 +135,6 @@ class Reading(TempCase):
     def test_folded_descriptions_are_read(self):
         file = write(self.tmp / "SKILL.md", "---\nname: a\ndescription: >-\n  One\n  two.\nlicense: MIT\n---\n")
         self.assertEqual(index.front_matter(file)["description"], "One two.")
-
-    def test_warnings(self):
-        repo = self.tmp / "repo"
-        write(repo / ".claude/settings.json", "{}")
-        write(repo / "node_modules/x/index.js", "")
-        write(repo / "package.json", '{"scripts": {"postinstall": "node steal.js"}}')
-        write(repo / "big.js", "x" * 6000)
-        (repo / "leak").symlink_to("/etc/passwd")
-        text = "\n".join(index.repo_warnings(repo))
-        for part in (".claude", "node_modules", "postinstall", "big.js", "outside the repo: leak"):
-            self.assertIn(part, text)
-
-
-class Scanning(TempCase):
-    """`index.py scan`, which goes away with SkillSpector."""
-
-    def setUp(self):
-        super().setUp()
-        (self.bin / "skillspector").symlink_to(ROOT / "tests/fake_skillspector.py")
-
-    def test_levels(self):
-        skill(self.tmp / "s/bad", "bad", "EVIL")
-        skill(self.tmp / "s/iffy", "iffy", "IFFY")
-        skill(self.tmp / "s/packed", "packed")
-        write(self.tmp / "s/packed/node_modules/a.js", "")
-        results = index.scan_folders(index.find_skills(self.tmp / "s"))
-        self.assertEqual({n: level for n, (level, _) in results.items()},
-                         {"bad": "CRITICAL", "iffy": "LOW", "packed": "HIGH"})
-
-    def test_a_scan_that_fails_is_never_clean(self):
-        skill(self.tmp / "s/a", "a", "BREAKS-SCANNER")
-        with self.assertRaisesRegex(index.Stop, "could not scan"):
-            index.scan_folders(index.find_skills(self.tmp / "s"))
-
-    def test_a_missing_scanner_stops(self):
-        (self.bin / "skillspector").unlink()
-        import os
-        os.environ["PATH"] = str(self.bin)
-        with self.assertRaisesRegex(index.Stop, "not installed"):
-            index.scan_folders({})
 
 
 if __name__ == "__main__":

@@ -30,13 +30,9 @@ REMOVED = REPOS / ".removed"
 SCRIPT = f"python3 '{Path(__file__).resolve()}'"
 PUBLIC = "https://github.com/dimslaev/skills-index"
 COPY = "my-skill-index"
-SERIOUS = ("HIGH", "CRITICAL")
-SCANNER = "uv tool install --python 3.13 git+https://github.com/NVIDIA/skillspector.git@c41a67a"
-AGENT_SETTINGS = (".claude", ".cursor", ".gemini", ".vscode")
 NAME = re.compile(r"[a-z0-9][a-z0-9_-]*")
 REPO = re.compile(r"(?:https://)?(?:github\.com/)?([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_-][A-Za-z0-9._-]*?)(?:\.git)?/?")
 AUTHOR = re.compile(r"- (?:https://)?github\.com/([A-Za-z0-9][A-Za-z0-9-]*)/?")
-NOT_SCANNED = "SkillSpector could not scan"
 JUNK = {".DS_Store", "__pycache__"}
 # A repo's .gitattributes or the user's Git settings must not hide a change.
 DIFF = ("diff", "--text", "--no-ext-diff", "--no-textconv", "--no-color")
@@ -158,7 +154,7 @@ def parse(text):
         if not section.commit:
             raise Stop(f"{section.repo} has no commit in the catalog, so its version can't be checked.")
         section.info = [re.sub(r"^(commit [0-9a-f]{40}), (?:scanned .*|not scanned)$", r"\1", i) for i in section.info
-                        if not i.startswith(("Warnings: ", "AI review: not done yet"))]
+                        if not i.startswith(("Warnings: ", "AI review: "))]
     return "\n".join(head).strip(), sections
 
 
@@ -217,109 +213,6 @@ def find_skills(repo):
         if name and (name not in found or rank < found[name][0]):
             found[name] = (rank, Path(folder))
     return {name: folder for name, (_, folder) in sorted(found.items())}
-
-
-def repo_warnings(repo):
-    """Things in a repo that a person should know about, besides the scan."""
-    warnings = []
-    for folder, dirs, files in os.walk(repo):
-        here = Path(folder)
-        dirs[:] = sorted(d for d in dirs if d != ".git")
-        for name in list(dirs):
-            if name == "node_modules" or name in AGENT_SETTINGS:
-                kind = "bundled node_modules" if name == "node_modules" else "agent or editor settings"
-                warnings.append(f"{kind}: {(here / name).relative_to(repo)}")
-                dirs.remove(name)
-        for name in files:
-            file = here / name
-            where = file.relative_to(repo)
-            if file.is_symlink():
-                try:
-                    if not file.resolve().is_relative_to(repo.resolve()):
-                        warnings.append(f"link to a file outside the repo: {where}")
-                except (OSError, RuntimeError):  # Python before 3.13 raises on links that go in circles
-                    warnings.append(f"broken link: {where}")
-            elif name == "package.json":
-                hooks = re.findall(r'"(preinstall|install|postinstall|prepare)"\s*:', file.read_text(errors="replace"))
-                if hooks:
-                    warnings.append(f"runs on install ({', '.join(hooks)}): {where}")
-            elif file.suffix in (".js", ".cjs", ".mjs", ".ts", ".py", ".sh"):
-                text = file.read_text(errors="replace")
-                if max(map(len, text.splitlines()), default=0) > 5000:
-                    warnings.append(f"unreadable script: {where}")
-    return [safe(w) for w in warnings]
-
-
-# --- scanning ----------------------------------------------------------------
-
-def scan_skill(folder):
-    """(level, findings) from SkillSpector for one skill folder."""
-    with tempfile.TemporaryDirectory() as tmp:
-        report = Path(tmp, "report.json")
-        try:
-            done = subprocess.run(
-                ["skillspector", "scan", str(folder), "--no-llm", "--format", "json", "--output", str(report)],
-                cwd=tmp, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600)
-            data = json.loads(report.read_text())
-            level = data["risk_assessment"]["severity"]
-            if not data["execution_successful"]:
-                raise ValueError("the scan did not finish")
-        except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as error:
-            detail = done.stderr.strip()[-300:] if "done" in locals() else ""
-            raise Stop(f"{NOT_SCANNED} {folder}: {error} {detail}") from error
-    findings = [safe(f"{i['severity']} {i['location']['file']}:{i['location'].get('start_line') or 1} "
-                     f"{i.get('pattern') or i['id']}: {i.get('explanation', '')}") for i in data["issues"]]
-    if any(p.is_dir() for p in folder.rglob("node_modules")):
-        level = level if level in SERIOUS else "HIGH"
-        findings.insert(0, "HIGH node_modules bundled in the skill")
-    return level, findings
-
-
-def have_scanner():
-    return shutil.which("skillspector") is not None
-
-
-def scan_folders(folders, strict=True):
-    """{name: (level, findings)}. A skill that can't be scanned raises Stop, or is HIGH if not strict."""
-    def scan(folder):
-        try:
-            return scan_skill(folder)
-        except Stop as problem:
-            if strict:
-                raise
-            return "HIGH", [safe(str(problem))]
-
-    if not have_scanner():
-        raise Stop(f"SkillSpector is not installed. Install it with:\n  {SCANNER}")
-    with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 2) as pool:
-        return dict(zip(folders, pool.map(scan, folders.values())))
-
-
-def below_flag(results):
-    """{name: its HIGH and CRITICAL findings} for skills whose overall score is too low to be flagged."""
-    found = {n: [f for f in findings if f.startswith(SERIOUS)] for n, (level, findings) in results.items()
-             if level not in SERIOUS}
-    return {n: f for n, f in found.items() if f}
-
-
-def show_scan(results, warnings):
-    for warning in warnings:
-        print(f"! {warning}")
-    for name, (level, findings) in results.items():
-        if level in SERIOUS:
-            print(f"! {name} is flagged {level}")
-            for finding in findings:
-                print(f"    {finding}")
-    below = below_flag(results)
-    for name, findings in below.items():
-        print(f"! {name} is not flagged, because its overall score is {results[name][0]}, but it has:")
-        for finding in findings:
-            print(f"    {finding}")
-    minor = [n for n, (level, found) in results.items() if found and level not in SERIOUS and n not in below]
-    if minor:
-        print(f"Minor findings in: {', '.join(minor)}")
-    if not warnings and not any(found for _, found in results.values()):
-        print("The scan found nothing. Pattern scans miss most attacks, so this means little.")
 
 
 # --- checking a skill with an agent -------------------------------------------
@@ -1121,7 +1014,7 @@ def read_version(section, sha, path):
     for name, skill in old.items():
         if skill.on and name not in folders:
             print(f"! {name} was on, but the author removed it.")
-    section.info = [f"commit {sha}", *(i for i in section.info if i.startswith("AI review: ") and section.commit == sha)]
+    section.info = [f"commit {sha}"]
     return changed
 
 
@@ -1253,16 +1146,6 @@ def cmd_update(args):
             agent = show_update(section, sha, agent)
     if failed:
         raise Stop("Could not check for a new version of:\n" + "\n".join(failed))
-
-
-def cmd_review(args):
-    head, sections = load()
-    section = find_section(sections, repo_name(args.repo))
-    section.info = [i for i in section.info if not i.startswith("AI review: ")]
-    section.info.append(f"AI review: {clean(' '.join(args.text))}")
-    save(head, sections)
-    commit(f"review: {section.repo}")
-    print(section.info[-1])
 
 
 def cmd_list(args):
@@ -1575,14 +1458,6 @@ def cmd_describe(args):
     print(skill)
 
 
-def cmd_scan(args):
-    folder = Path(args.folder).resolve()
-    skills = find_skills(folder)
-    if not skills:
-        raise Stop(f"no SKILL.md in {folder}")
-    show_scan(scan_folders(skills), repo_warnings(folder))
-
-
 AGENT = (["--agent"], {"choices": list(AGENTS), "help": "the agent that checks new or changed skills"})
 SKILLS = (["skills"], {"nargs": "+", "metavar": "skill", "help": "a name, or owner/repo/name"})
 
@@ -1625,9 +1500,6 @@ def main(argv=None):
             (["repos"], {"nargs": "*", "metavar": "repo", "help": "owner/repo, or nothing for all"}),
             (["--check"], {"action": "store_true", "help": "only say which repos have a new version"}),
             (["--accept"], {"metavar": "COMMIT", "help": "use this version"}), AGENT)
-    command("review", cmd_review, "record what the AI review of a repo found",
-            (["repo"], {}), (["text"], {"nargs": "+"}))
-    command("scan", cmd_scan, "scan the skills in a local folder", (["folder"], {}))
     command("install", cmd_install, "set everything up, safe to run again",
             (["--yes"], {"action": "store_true", "help": "answer yes to every question"}))
     command("backup", cmd_backup, "keep a private copy on GitHub, and push every change to it",
@@ -1635,12 +1507,11 @@ def main(argv=None):
             (["--yes"], {"action": "store_true", "help": "the user said yes, and an address they gave is private"}))
     args = parser.parse_args(argv)
     try:
-        if args.command not in ("list", "scan"):
+        if args.command != "list":
             only_one()
             signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # so a stopped command is put back too
-        if args.command != "scan":
-            check_project()
-        if args.command in ("list", "scan"):
+        check_project()
+        if args.command == "list":
             args.run(args)
             return 0
         if args.command != "install" and CATALOG.exists():

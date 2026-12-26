@@ -1,6 +1,6 @@
 # Authors I trust
 
-Repos from these GitHub accounts are added without asking about the author. Each repo is still scanned, and its skills start off.
+Repos from these GitHub accounts are added without asking about the author. Their skills still start off, and each one is checked when you turn it on.
 For any other author, your agent asks you first and adds a line here if you say yes. Delete a line to stop trusting someone.
 
 - github.com/addyosmani

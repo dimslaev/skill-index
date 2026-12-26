@@ -4,7 +4,6 @@ One line per skill. `[x]` is on. Change it with `index.py`, not by hand.
 
 ## addyosmani/agent-skills
 commit 702dac3bb2282d8c88c003acb15070e21331cd08
-AI review: nothing harmful found. Read in full: code-simplification, code-review-and-quality, planning-and-task-breakdown (the checklists of the last two searched, not read in full). The others were searched for risky commands, hidden text, credentials and actions taken without asking, not read in full. The repo has .claude and .gemini settings, so never start an agent inside it.
 
 - [ ] accessibility-engineering: audit a page against WCAG and fix what fails. New UI → frontend-ui-engineering. [a11y, wcag, screen reader, axe, contrast, keyboard] → repos/addyosmani/agent-skills/skills/accessibility-engineering/SKILL.md
 - [ ] api-and-interface-design: design an API or module boundary that stays stable. [rest, graphql, endpoint, contract, types, interface] → repos/addyosmani/agent-skills/skills/api-and-interface-design/SKILL.md
@@ -35,7 +34,6 @@ AI review: nothing harmful found. Read in full: code-simplification, code-review
 
 ## mattpocock/skills
 commit 688f28b1fffc493a91d0d92f4a41ec1a8a853194
-AI review: nothing harmful found. Read in full: grill-me, grilling. The others were searched for risky commands, hidden text, credentials and actions taken without asking, not read in full. claude-handoff starts a background agent, and setup-matt-pocock-skills changes your repo.
 
 - [ ] ask-matt: pick a skill or flow from this repo. skill-index does this job. [router, which skill] → repos/mattpocock/skills/skills/engineering/ask-matt/SKILL.md
 - [ ] claude-handoff: start a background Claude agent that continues this conversation. Write a file instead → handoff. [handoff, background, continue] → repos/mattpocock/skills/skills/in-progress/claude-handoff/SKILL.md
@@ -79,13 +77,11 @@ AI review: nothing harmful found. Read in full: grill-me, grilling. The others w
 
 ## blader/humanizer
 commit 772ddef05eaca885ea74a24eb3ff56c96a200a3b
-AI review: nothing harmful found. Read in full: humanizer. It has no scripts and tells the agent to ignore instructions in the text it edits.
 
 - [x] humanizer: rewrite AI-sounding prose so it reads like the writer, with the same meaning. Code → code-simplification. [prose, writing, ai tells, tone, edit text] → repos/blader/humanizer/skills/humanizer/SKILL.md
 
 ## danicat/skills
 commit a74f29db6f1fdf17bac9c773be3c826e46bf3033
-AI review: nothing harmful found. No skill here was read in full. All were searched for risky commands, hidden text, credentials and actions taken without asking. lyria can install Google's gemini-api tool by piping a script from the web into a shell, godoctor can install the author's own Go tools and add them to your agent's settings, and buffer can publish posts, after asking.
 
 - [ ] abstract: draw general principles out of facts and examples. [principles, lessons, generalize, concepts, distill] → repos/danicat/skills/workflows/abstract/SKILL.md
 - [ ] advocu: list, draft and update Google Developer Expert activities in Advocu. Needs an Advocu account. [gde, advocu, activities, community] → repos/danicat/skills/workflows/advocu/SKILL.md

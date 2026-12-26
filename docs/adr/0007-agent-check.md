@@ -1,6 +1,6 @@
 # 7. An agent checks a skill when you turn it on
 
-Accepted, 2026-12-26. Skills are checked this way now. `index.py scan` with SkillSpector stays until the default skills were checked with both agents, as the [plan](../plan/agent-check.md) says. Then this replaces [4. When we scan](0004-when-we-scan.md).
+Accepted, 2026-12-26. This replaces [4. When we scan](0004-when-we-scan.md).
 
 **Decision:** remove SkillSpector and the built-in repo warnings. When you turn a skill on, `index.py` puts every file in that skill's folder into one prompt and sends it to a fresh Claude Code or OpenCode run with all tools blocked, on that agent's default model. An update checks only the skills that are on and whose files changed. Adding a repo checks nothing. The agent advises, and only a person can accept a concern or a check that failed. A result and an approval last until that skill's own files change.
 

@@ -336,7 +336,7 @@ class Checks(ProjectCase):
         self.assertIn("[x] tidy: tidy code. (not checked)", self.index("list").stdout)
         self.assertIn("Already on", self.index("on", "tidy", "ask").stdout)
         self.index("on", "prose", "--agent", "claude")
-        self.assertNotRegex(self.catalog(), "scanned|flagged|Warnings")
+        self.assertNotRegex(self.catalog(), "scanned|flagged|Warnings|AI review")
         self.assertTrue(self.is_on("ask"))
         # a flag nobody approved, on the line or only in the list of the repo
         for line in ("(flagged: HIGH) →", f"(flagged: HIGH, approved at {'0' * 12}) →", "→"):

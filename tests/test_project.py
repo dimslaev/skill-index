@@ -35,7 +35,7 @@ class OneRepo(ProjectCase):
         write(self.gh / "signed-in", "")
         commands = (("save",), ("on", "plan"), ("note", "tidy", "x"), ("undo",), ("off", "tidy"), ("add", "new/pack"),
                     ("remove", "new/pack"), ("update", "good/tools", "--agent", "claude"), ("update", "good/tools", "--accept", new),
-                    ("review", "good/tools", "fine"), ("describe", "tidy", "tidy. [x]"), ("undo",), ("install", "--yes"),
+                    ("describe", "tidy", "tidy. [x]"), ("undo",), ("install", "--yes"),
                     ("backup", "--yes"), ("list",), ("undo",))
         for command in commands:
             self.index(*command)
