@@ -65,8 +65,8 @@ Agent:  Using code-review-and-quality
 Want something changed? Just say so:
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/use-dark.svg">
-  <img src="docs/diagrams/use.svg" alt="Six things to say. &quot;Turn on tdd&quot;: it is checked first, then your agent can use it. &quot;With humanizer, never change quotes&quot;: your rule sticks, even after updates. &quot;Add the repo owner/name&quot;: its skills join your list, all off, and you pick. &quot;Update my skills&quot;: see what changed, then take it or keep the old one. &quot;Undo that&quot;: takes back your last change. &quot;Back up my skills&quot;: safe in your own private GitHub repo.">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/dimslaev/skill-index/main/docs/diagrams/use-dark.svg">
+  <img src="https://raw.githubusercontent.com/dimslaev/skill-index/main/docs/diagrams/use.svg" alt="Six things to say. &quot;Turn on tdd&quot;: it is checked first, then your agent can use it. &quot;With humanizer, never change quotes&quot;: your rule sticks, even after updates. &quot;Add the repo owner/name&quot;: its skills join your list, all off, and you pick. &quot;Update my skills&quot;: see what changed, then take it or keep the old one. &quot;Undo that&quot;: takes back your last change. &quot;Back up my skills&quot;: safe in your own private GitHub repo.">
 </picture>
 
 Say "show my skills" to see them all, or run `python3 index.py choose` in the `skill-index` folder for the checklist.
@@ -78,8 +78,8 @@ A skill is a set of instructions your agent follows on your computer. A bad one 
 So before a skill is turned on, a separate agent reads it and looks for trouble. That agent has no tools, so even a skill that tricks it can't make it run anything or touch your files.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/check-dark.svg">
-  <img src="docs/diagrams/check.svg" alt="You turn on a skill. A fresh agent reads it, with no commands, no files and no internet. If it finds nothing, the skill is turned on. If it has a concern, the skill stays off and you decide.">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/dimslaev/skill-index/main/docs/diagrams/check-dark.svg">
+  <img src="https://raw.githubusercontent.com/dimslaev/skill-index/main/docs/diagrams/check.svg" alt="You turn on a skill. A fresh agent reads it, with no commands, no files and no internet. If it finds nothing, the skill is turned on. If it has a concern, the skill stays off and you decide.">
 </picture>
 
 Only you can approve a skill with a concern, by typing its name in a terminal. Your agent is told never to do it for you.
