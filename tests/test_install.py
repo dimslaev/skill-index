@@ -59,6 +59,18 @@ class Install(ProjectCase):
         self.assertIn("already exists", out)
         self.assertEqual((self.home / ".agents/skills/skill-index/SKILL.md").read_text(), "someone else's")
 
+    def test_an_older_wording_is_replaced(self):
+        self.install()
+        old = f"{index.START} An older wording."
+        file = self.home / ".claude/CLAUDE.md"
+        for text, new in ((f"{old}\n", f"{index.PARAGRAPH}\n"),
+                          (f"Mine.\n\n{old}\n\n## More\n\nMine too.\n", f"Mine.\n\n{index.PARAGRAPH}\n\n## More\n\nMine too.\n"),
+                          (f"Mine.\n\n{old}\n\n{index.PARAGRAPH}\n", f"Mine.\n\n{index.PARAGRAPH}\n")):  # added twice before
+            write(file, text)
+            self.assertIn(f"{file} (replaces the older one)", self.install().stdout)
+            self.assertEqual(file.read_text(), new)
+            self.assertNotIn("CLAUDE.md", self.install().stdout)
+
     def test_never_creates_the_opencode_file(self):
         self.install()
         self.assertFalse((self.home / ".config/opencode/AGENTS.md").exists())

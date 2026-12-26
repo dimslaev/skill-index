@@ -797,7 +797,8 @@ def cmd_backup(args):
 
 # --- install -----------------------------------------------------------------
 
-PARAGRAPH = ("Skills: most are not loaded. Before improvising a multi-step workflow, or in an area where you have "
+START = "Skills: most are not loaded."  # never change this: install finds an older wording of the paragraph by it
+PARAGRAPH = (f"{START} Before improvising a multi-step workflow, or in an area where you have "
              "no loaded skill, use skill-index. If nothing fits, carry on.")
 
 
@@ -836,12 +837,19 @@ def add_paragraph(yes):
     opencode = home / ".config/opencode/AGENTS.md"
     if opencode.exists():
         files.append(opencode)
-    todo = {f: f"{f}{'' if f.exists() else ' (new)'}" for f in files if not f.exists() or PARAGRAPH not in f.read_text()}
+    todo = {}
+    for file in files:
+        found = [line for line in file.read_text().splitlines() if line.startswith(START)] if file.exists() else []
+        if found != [PARAGRAPH]:
+            todo[file] = f"{file}{' (replaces the older one)' if found else '' if file.exists() else ' (new)'}"
     if offer(f"Tell your agents when to use it, by adding this paragraph to these files?\n\n{PARAGRAPH}\n", todo.values(), yes):
         for file in todo:
             file.parent.mkdir(parents=True, exist_ok=True)
-            old = file.read_text().rstrip() if file.exists() else ""
-            file.write_text(f"{old}\n\n{PARAGRAPH}\n" if old else f"{PARAGRAPH}\n")
+            before, *after = re.split(rf"^{re.escape(START)}.*\n*", file.read_text() if file.exists() else "", flags=re.M)
+            if not after:
+                before = f"{before.rstrip()}\n\n" if before.strip() else ""
+            rest = "".join(after)
+            file.write_text(f"{before}{PARAGRAPH}\n" + (f"\n{rest}" if rest else ""))
 
 
 def allow_reading(yes):
