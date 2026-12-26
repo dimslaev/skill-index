@@ -73,15 +73,23 @@ Say "show my skills" to see them all, or run `python3 index.py choose` in the `s
 
 ## Stay safe
 
-Skills are instructions your agent follows, so you can only add repos from [authors you trust](authors.default.md). Each skill is checked before it is turned on, by a separate agent that has no tools.
+A skill is a set of instructions your agent follows on your computer. A bad one could tell it to leak your files or run something harmful.
 
-```mermaid
-flowchart LR
-  A["Turn on a skill"] --> B["Security check"] -->|nothing found| C["On"]
-  B -->|concern| D["You decide"]
-```
+So before a skill is turned on, a separate agent reads it and looks for trouble. That agent has no tools, so even a skill that tricks it can't make it run anything or touch your files.
 
-The check can miss things, and it sends the skill's text to your agent's model provider. The eight skills that start on have not been checked yet.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/check-dark.svg">
+  <img src="docs/diagrams/check.svg" alt="You turn on a skill. A fresh agent reads it, with no commands, no files and no internet. If it finds nothing, the skill is turned on. If it has a concern, the skill stays off and you decide.">
+</picture>
+
+Only you can approve a skill with a concern, by typing its name in a terminal. Your agent is told never to do it for you.
+
+Good to know:
+
+- The check can miss things.
+- It sends the skill's text to your agent's model provider.
+- The eight skills that start on have not been checked yet.
+- Your agent asks before it adds a repo from an author who is not on [your list](authors.default.md).
 
 ## Make it yours
 
