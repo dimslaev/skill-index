@@ -14,9 +14,10 @@ agent → ~/.claude/skills/skill-index (link) → skill/SKILL.md
 | Part | Job |
 |---|---|
 | `skill/SKILL.md` | Tells the agent how to find, load and manage skills |
-| `index.py` | Makes every change in `personal/`, commits it, and pushes if there is a private copy |
-| `install.sh` | Checks for Git and Python 3, then runs `index.py install` |
-| `catalog.default.md` | The default repos, their commits, scan results and skills |
+| `index.py` | Makes every change in `personal/`, commits it, and pushes if there is a private copy. Needs no extra Python packages |
+| `security-check.md` | What the checking agent is told to look for in a skill |
+| `install.sh` | Checks for Git and Python 3, then runs `index.py install`, which ends with the checklist of `index.py choose` |
+| `catalog.default.md` | The default repos, their commits and skills |
 | `authors.default.md` | The trusted authors a new install starts with |
 | `personal/` | Your choices, tracked in this same repo: `catalog.md`, `notes/` and `authors.md`. The public project has no such folder |
 | `personal/repos/` | The skill repos, as plain clones that Git ignores. Removed ones are kept in `.removed/`, so undo works offline |
@@ -30,14 +31,19 @@ agent → ~/.claude/skills/skill-index (link) → skill/SKILL.md
 - Every change is one commit that touches only `personal/`. Other files in the project are never committed, staged or reset.
 - Undo takes one such commit back. It skips merges and project updates, so these never get in its way.
 - The catalog is the only record of which repos exist and at which commit. `match_repos()` makes the disk match it, after an install, an undo or a failed command.
-- A repo is downloaded next to its place and moved there at the recorded commit, so a version nobody scanned is never in use.
-- An approval of a flagged skill is kept with the commit it was given for. Every command that changes something first turns off flagged skills without one for the current commit, such as after combining two computers.
+- A repo is downloaded next to its place and moved there at the recorded commit, so a version nobody was shown is never in use.
+- Turning a skill on checks it, unless its files were already checked. `index.py` sends every file in its folder to a fresh Claude Code or OpenCode run with all tools blocked. Adding a repo checks nothing. An update checks the skills that are on and changed.
+- A check and its approval are kept on the skill's catalog line, with a fingerprint of its files, and count only for those files. Every command that changes something first turns off skills whose check has a concern nobody approved, or was for other files, such as after combining two computers.
 - Changes are pushed to `origin` only after `index.py backup`, and only while `origin` is the same private repo.
 - Skills that do the same job say so in their catalog lines, and the agent asks which to use.
 - Nothing from an added repo is ever run.
+- Only the catalog decides what is on. An author's own setting, such as `disable-model-invocation`, doesn't matter here.
+- The project can be cloned anywhere. The skill follows its own link to find it, so never write a fixed path.
+- OpenCode also reads `~/.claude/skills`, so it finds two links to the same skill. That is fine.
+- Never put personal data in the public project.
 - Words used here are in the [glossary](glossary.md). Reasons are in the decision records:
   [markdown only](adr/0001-markdown-only.md),
   [whole repos](adr/0002-whole-repos.md),
   [nested personal repo](adr/0003-nested-personal-repo.md), replaced by [one private copy](adr/0006-private-copy.md),
-  [when we scan](adr/0004-when-we-scan.md),
+  [when we scan](adr/0004-when-we-scan.md), replaced by [an agent checks a skill](adr/0007-agent-check.md),
   [one section per repo](adr/0005-one-section-per-repo.md).

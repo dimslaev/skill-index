@@ -1,6 +1,6 @@
 # Instructions
 
-Read [PRODUCT.md](PRODUCT.md) before planning or changing anything. It says what users can do and is the guideline for this project.
+Read [README.md](README.md) before planning or changing anything. Its user stories, the lines that start with "I", say what users can do and are the guideline for this project. How the code works and the rules it keeps are in [docs/architecture.md](docs/architecture.md).
 
-- Name the PRODUCT.md line your change serves. If there is none, stop and ask. Tasks in `docs/plan/` are already approved.
-- Don't edit PRODUCT.md unless the user asks for it.
+- Name the user story your change serves. If there is none, stop and ask. Tasks in `docs/plan/` are already approved.
+- Don't edit the user stories unless the user asks for it.
