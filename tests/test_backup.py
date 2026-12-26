@@ -248,40 +248,45 @@ class Backup(ProjectCase):
     def test_an_approval_never_moves_to_another_version(self):
         first, second = self.two_computers("EVIL")
         self.use(first)
-        self.person("on", "steal", types="steal")
+        self.person("on", "steal", types="1\nsteal")
         self.assertTrue(self.is_on("steal"))
         self.use(second)
         self.accept("EVIL and worse")
         self.assertEqual(self.pull().returncode, 0)
         self.assertTrue(self.is_on("steal"))  # what Git makes of it
-        self.assertIn("you did not approve this version", self.install().stdout)
+        self.assertIn("steal is not the version that was checked, so it is off now", self.install().stdout)
         self.assertFalse(self.is_on("steal"))
-        self.assertIn("Only a person", self.index("on", "steal", check=False).stderr)
+        self.assertIn("Only a person", self.index("on", "steal", "--agent", "claude", check=False).stderr)
         self.assertEqual(self.git("status", "--porcelain"), "")
         self.index("undo")
         self.assertFalse(self.is_on("steal"))
 
-    def test_a_flag_survives_a_solved_conflict(self):
-        first, second = self.two_computers("Fine.")
+    def test_a_concern_survives_a_solved_conflict(self):
+        first, second = self.two_computers("EVIL")
         self.use(first)
-        self.index("on", "steal")
+        self.index("on", "steal", "--agent", "claude", check=False)
         self.use(second)
-        self.accept("EVIL")
+        self.index("describe", "steal", "steal things. [x]")
         self.assertNotEqual(self.pull().returncode, 0)
         self.assertIn("half combined", self.index("save", check=False).stderr)
-        lines = [line for line in self.catalog().splitlines() if not line.startswith(("<<<", "===", ">>>", "- [ ] steal"))]
-        write(self.personal / "catalog.md", "\n".join(lines) + "\n")
+        lines = [line for line in self.catalog().splitlines() if not line.startswith(("<<<", "===", ">>>", "- [ ] steal: steal things"))]
+        write(self.personal / "catalog.md", "\n".join(lines).replace("- [ ] steal", "- [x] steal") + "\n")
         self.git("add", "personal/catalog.md")
         self.git("commit", "-q", "--no-edit")
         self.assertTrue(self.is_on("steal"))
-        self.assertIn("you did not approve this version", self.index("save").stdout)
+        self.assertIn("steal has concerns, and you did not approve it", self.index("save").stdout)
         self.assertFalse(self.is_on("steal"))
-        self.assertRegex(self.catalog(), r"steal: .*\(flagged: CRITICAL\) →")
+
+    def test_a_command_that_waits_for_a_person_is_still_backed_up(self):
+        self.two_computers("EVIL")
+        self.assertEqual(self.index("on", "draw", "steal", "--agent", "claude", check=False).returncode, 1)
+        self.assertTrue(self.is_on("draw"))
+        self.assertEqual(self.pushed(), self.git("rev-parse", "HEAD"))
 
     def test_an_approval_of_the_same_version_is_kept(self):
         first, second = self.two_computers("EVIL")
         self.use(first)
-        self.person("on", "steal", types="steal")
+        self.person("on", "steal", types="1\nsteal")
         self.use(second)
         self.index("note", "tidy", "x")
         self.assertEqual(self.pull().returncode, 0)

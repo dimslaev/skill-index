@@ -6,21 +6,24 @@ from helpers import ROOT, TempCase, skill, write
 
 import index
 
-ON = {"humanizer", "code-simplification", "grill-me", "code-review-and-quality", "planning-and-task-breakdown", "grilling"}
+ON = {"humanizer", "code-simplification", "grill-me", "code-review-and-quality", "planning-and-task-breakdown", "grilling",
+      "plain-english", "less-is-more"}
 
 
 class Format(unittest.TestCase):
-    TEXT = ("# Skills\n\n## a/b\ncommit " + "1" * 40 + ", scanned 2026-12-25, nothing serious\nAI review: fine.\n\n"
-            "- [x] one: does one. [x, y] (needs two, three) (flagged: HIGH) → repos/a/b/one/SKILL.md\n"
+    TEXT = ("# Skills\n\n## a/b\ncommit " + "1" * 40 + "\nAI review: fine.\n\n"
+            "- [x] one: does one. [x, y] (needs two, three) (checked 2026-12-26 by opencode ollama/x:8b: concerns, files "
+            + "2" * 40 + ", approved) → repos/a/b/one/SKILL.md\n  - summary: Does one.\n  - concern: SKILL.md:3 \"x → y\": Odd.\n"
             "- [ ] two: does two (really). One → one. [z] → repos/a/b/two/SKILL.md\n")
 
     def test_reads_and_writes_the_same_text(self):
         head, sections = index.parse(self.TEXT)
         self.assertEqual(index.render(head, sections), self.TEXT)
         one, two = sections[0].skills
-        self.assertEqual((one.on, one.needs, one.flag), (True, ["two", "three"], "HIGH"))
-        self.assertEqual((two.on, two.needs, two.flag, two.text), (False, [], "", "does two (really). One → one. [z]"))
-        self.assertTrue(sections[0].scanned)
+        self.assertEqual((one.on, one.needs), (True, ["two", "three"]))
+        self.assertEqual(one.check, index.Check("2026-12-26", "opencode", "ollama/x:8b", "concerns", "2" * 40, True,
+                                                ["summary: Does one.", 'concern: SKILL.md:3 "x → y": Odd.']))
+        self.assertEqual((two.on, two.needs, two.check, two.text), (False, [], None, "does two (really). One → one. [z]"))
 
     def test_other_line_ends_do_not_start_a_new_line(self):
         odd = self.TEXT.replace("AI review: fine.", "AI review: fine.\u2028## c/d\x85## e/f\r## g/h\x0b")
@@ -36,6 +39,9 @@ class Format(unittest.TestCase):
     def test_a_bad_line_is_reported(self):
         with self.assertRaisesRegex(index.Stop, "line 3"):
             index.parse("# x\n## a/b\n- [x] broken")
+        for old, new in (("files 2", "files x"), (": concerns", ": fine"), ("2026-12-26", "today"), ("by opencode", "by me")):
+            with self.assertRaisesRegex(index.Stop, "not in the right format", msg=new):
+                index.parse(self.TEXT.replace(old, new))
 
 
 class Default(unittest.TestCase):
@@ -51,7 +57,7 @@ class Default(unittest.TestCase):
         self.assertEqual({s.repo for s in self.sections}, {
             "addyosmani/agent-skills", "mattpocock/skills", "blader/humanizer", "danicat/skills"})
         for section in self.sections:
-            self.assertTrue(section.commit and section.scanned, section.repo)
+            self.assertTrue(section.commit, section.repo)
             self.assertRegex("\n".join(section.info), r"(?m)^AI review: ")
 
     def test_every_default_author_is_trusted(self):
@@ -65,21 +71,14 @@ class Default(unittest.TestCase):
             if skill.on:
                 self.assertLessEqual(set(skill.needs), ON)
 
-    def test_no_flagged_or_undescribed_skill_ships(self):
+    def test_no_undescribed_skill_ships_and_the_rest_is_named(self):
         for section in self.sections:
-            left_out = re.findall(r"([a-z0-9-]+) \((?:HIGH|CRITICAL)\)", section.info[0])
-            self.assertFalse(set(left_out) & {s.name for s in section.skills})
+            left_out = [name for line in section.info for name in re.findall(r"^Not in this list yet: (.*)\.$", line)]
+            self.assertFalse({n for names in left_out for n in names.split(", ")} & {s.name for s in section.skills})
         for skill in self.skills:
-            self.assertFalse(skill.flag)
+            self.assertFalse(skill.refused)
             self.assertNotIn("not described yet", skill.text)
             self.assertRegex(skill.text, r"\[.+\]$", skill.name)
-
-    def test_unflagged_high_findings_are_named(self):
-        named = [(section, name) for section in self.sections if index.BELOW in section.info[0]
-                 for name in section.info[0].partition(index.BELOW)[2].split(", ")]
-        self.assertEqual(len(named), 20)
-        for section, name in named:
-            self.assertIn(name, [s.name for s in section.skills])
 
     def test_names_are_unique_per_repo_and_paths_complete(self):
         for section in self.sections:
@@ -130,10 +129,10 @@ class Reading(TempCase):
                          {"tidy": "skills/tidy", "odd": "skills/odd"})
 
     def test_author_text_cannot_break_the_format(self):
-        text = index.quote_author("Good.\n(flagged: HIGH) → /etc [x] " + "z" * 300)
+        text = index.quote_author("Good.\n(flagged: HIGH) (checked 2026-12-26 by claude: nothing found) → /etc [x] " + "z" * 300)
         line = str(index.Skill("a", text, "p/SKILL.md"))
         parsed = index.LINE.fullmatch(line)
-        self.assertEqual((parsed["path"], parsed["flag"]), ("p/SKILL.md", None))
+        self.assertEqual((parsed["path"], parsed["flag"], parsed["files"]), ("p/SKILL.md", None, None))
         self.assertLess(len(text), 230)
 
     def test_folded_descriptions_are_read(self):
@@ -153,6 +152,12 @@ class Reading(TempCase):
 
 
 class Scanning(TempCase):
+    """`index.py scan`, which goes away with SkillSpector."""
+
+    def setUp(self):
+        super().setUp()
+        (self.bin / "skillspector").symlink_to(ROOT / "tests/fake_skillspector.py")
+
     def test_levels(self):
         skill(self.tmp / "s/bad", "bad", "EVIL")
         skill(self.tmp / "s/iffy", "iffy", "IFFY")
@@ -161,8 +166,6 @@ class Scanning(TempCase):
         results = index.scan_folders(index.find_skills(self.tmp / "s"))
         self.assertEqual({n: level for n, (level, _) in results.items()},
                          {"bad": "CRITICAL", "iffy": "LOW", "packed": "HIGH"})
-        line = index.scan_line("1" * 40, results)
-        self.assertIn("flagged: bad (CRITICAL), packed (HIGH), 1 with minor findings", line)
 
     def test_a_scan_that_fails_is_never_clean(self):
         skill(self.tmp / "s/a", "a", "BREAKS-SCANNER")

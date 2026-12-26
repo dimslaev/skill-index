@@ -6,7 +6,7 @@ import sys
 import time
 import unittest
 
-from helpers import ROOT, ProjectCase, run, skill, write
+from helpers import ProjectCase, run, skill, write
 
 import index
 
@@ -22,8 +22,8 @@ class Failures(ProjectCase):
 
     # install
 
-    def test_an_interrupted_install_never_leaves_an_unscanned_version(self):
-        self.remote("good/tools", {"tidy": "Newer, not scanned."})
+    def test_an_interrupted_install_never_leaves_an_unchecked_version(self):
+        self.remote("good/tools", {"tidy": "Newer, not checked."})
         repair = self.break_git(self.OLD_COMMITS)
         out = run(self.project / "install.sh", "--yes", env=self.env, check=False)
         self.assertEqual(out.returncode, 1)
@@ -32,18 +32,18 @@ class Failures(ProjectCase):
         self.install()
         self.assertIn("Tidy up.", self.tidy().read_text())
 
-    def test_install_corrects_a_version_that_is_not_the_scanned_one(self):
+    def test_install_corrects_a_version_that_is_not_the_one_in_the_catalog(self):
         self.installed()
-        self.remote("good/tools", {"tidy": "Newer, not scanned."})
+        self.remote("good/tools", {"tidy": "Newer, not checked."})
         repo = self.tidy().parents[2]
         run("git", "fetch", "-q", self.remotes / "good/tools", "HEAD", cwd=repo, env=self.env)
         run("git", "checkout", "-q", "FETCH_HEAD", cwd=repo, env=self.env)
         self.install()
         self.assertIn("Tidy up.", self.tidy().read_text())
 
-    def test_a_failed_download_never_leaves_an_unscanned_version(self):
+    def test_a_failed_download_never_leaves_an_unchecked_version(self):
         self.installed()
-        self.remote("good/tools", {"tidy": "Newer, not scanned."})
+        self.remote("good/tools", {"tidy": "Newer, not checked."})
         repo = self.tidy().parents[2]
         run("git", "fetch", "-q", self.remotes / "good/tools", "HEAD", cwd=repo, env=self.env)
         run("git", "checkout", "-q", "FETCH_HEAD", cwd=repo, env=self.env)
@@ -107,7 +107,7 @@ class Failures(ProjectCase):
         self.installed()
         self.private_copy()
         new = self.remote("good/tools", {"tidy": "Second version."})
-        self.index("update", "good/tools")
+        self.index("update", "good/tools", "--agent", "claude")
         self.index("update", "good/tools", "--accept", new)
         self.new_computer()
         self.install()
@@ -129,31 +129,29 @@ class Failures(ProjectCase):
         default.write_text("commit ".join(section))
         self.install()
         self.remote("good/tools", {"tidy": "Something else entirely."})
-        out = self.index("update", "good/tools").stdout.split("Changes in skills that are on:")[1]
+        out = self.index("update", "good/tools", "--agent", "claude").stdout.split("Changes in skills that are on:")[1]
         self.assertIn("tidy moved from extra-tidy to skills/tidy", out)
         self.assertIn("+Something else entirely.", out)
 
-    def test_a_failed_scan_is_tried_again(self):
+    def test_a_failed_check_of_an_update_is_tried_again(self):
         self.installed()
         new = self.remote("good/tools", {"tidy": "Second version."})
-        scanner = self.bin / "skillspector"
-        real = os.readlink(scanner)
-        scanner.unlink()
-        write(scanner, "#!/bin/sh\nexit 1\n").chmod(0o755)
-        self.assertIn("could not scan", self.index("update", "good/tools").stdout)
-        scanner.unlink()
-        scanner.symlink_to(real)
-        self.assertNotIn("could not scan", self.index("update", "good/tools").stdout)
+        real = os.readlink(self.bin / "claude")
+        (self.bin / "claude").unlink()
+        write(self.bin / "claude", "#!/bin/sh\nexit 1\n").chmod(0o755)
+        self.assertIn("tidy: the check failed", self.index("update", "good/tools", "--agent", "claude").stdout)
+        (self.bin / "claude").unlink()
+        (self.bin / "claude").symlink_to(real)
+        self.assertIn("tidy: nothing found", self.index("update", "good/tools", "--agent", "claude").stdout)
         self.index("update", "good/tools", "--accept", new)
         self.assertTrue(self.is_on("tidy"))
-        self.assertNotIn("(flagged", self.catalog())
 
     def test_a_repo_that_is_no_longer_trusted_is_not_updated(self):
         self.installed()
         new = self.remote("good/tools", {"tidy": "Second version."})
-        self.index("update", "good/tools")
+        self.index("update", "good/tools", "--agent", "claude")
         write(self.personal / "authors.md", "- github.com/fine\n")
-        self.assertIn("nothing was downloaded", self.index("update", "good/tools", check=False).stderr)
+        self.assertIn("nothing was downloaded", self.index("update", "good/tools", "--agent", "claude", check=False).stderr)
         self.assertEqual(self.index("update", "good/tools", "--accept", new, check=False).returncode, 1)
         out = self.index("update", "--check").stdout
         self.assertIn("The author of good/tools is no longer on your list", out)
@@ -168,57 +166,48 @@ class Failures(ProjectCase):
 
     # turning on
 
-    def test_a_scan_turns_off_what_it_flags(self):
+    def test_checks_are_kept_when_the_user_stops_at_the_question(self):
         self.installed()
-        self.add_unscanned("new/pack", {"draw": "Fine.", "steal": "EVIL"})
-        write(self.personal / "catalog.md", self.catalog().replace("- [ ] steal", "- [x] steal"))
-        self.assertIn("steal is flagged CRITICAL in this version, so it is off", self.index("on", "draw").stdout)
-        self.assertTrue(self.is_on("draw"))
-        self.assertFalse(self.is_on("steal"))
-
-    def test_a_failure_after_a_scan_keeps_only_the_scan(self):
-        self.installed()
-        self.add_unscanned("new/pack", {"draw": "Fine.", "steal": "EVIL"})
-        self.break_git('*" -m on: "*')
-        self.assertEqual(self.index("on", "draw", check=False).returncode, 1)
-        self.assertFalse(self.is_on("draw"))
-        self.assertIn("(flagged: CRITICAL)", self.catalog())
+        self.add("new/pack", {"draw": "Fine.", "steal": "EVIL"})
+        self.assertEqual(self.person("on", "draw", "steal", "--agent", "claude", types="\x03").returncode, 1)
+        self.assertEqual((self.is_on("draw"), self.is_on("steal")), (True, False))
+        self.assertIn(": concerns, files ", self.line("steal"))
         self.assertEqual(self.git("status", "--porcelain"), "")
 
-    def test_undo_never_turns_on_a_flagged_skill(self):
+    def test_undo_never_turns_on_a_concern_nobody_approved(self):
         self.installed()
-        old = self.remote("new/pack", {"steal": "EVIL", "draw": "Fine."})
-        self.trust("new/pack")
-        self.index("add", "new/pack")
+        old = self.add("new/pack", {"steal": "EVIL", "draw": "Fine."})
+        self.person("on", "steal", "--agent", "claude", types="steal")
+        self.assertIn("Undone: on: steal; approved: steal", self.index("undo").stdout)
+        self.assertRegex(self.line("steal"), r"^- \[ \] .*: concerns, files \w{40}\)")  # the yes is gone, the concern is not
+        self.assertIn("Only a person", self.index("on", "steal", check=False).stderr)
         self.person("on", "steal", types="steal")
-        self.index("on", "draw")
-        self.assertTrue(self.is_on("steal"))
+        self.index("on", "draw", "--agent", "claude")
 
+        # what a person approved can come back, in the version they approved
         self.index("off", "steal", "draw")
-        out = self.index("undo").stdout
-        self.assertIn("steal is flagged CRITICAL, so it stays off", out)
-        self.assertEqual((self.is_on("steal"), self.is_on("draw")), (False, True))
-
-        # an older version that was approved, after a newer one that isn't flagged
-        self.person("on", "steal", types="steal")
+        self.index("undo")
+        self.assertEqual((self.is_on("steal"), self.is_on("draw")), (True, True))
         new = self.remote("new/pack", {"steal": "Fine now."})
-        self.index("update", "new/pack")
+        self.index("update", "new/pack", "--agent", "claude")
         self.index("update", "new/pack", "--accept", new)
         self.assertTrue(self.is_on("steal"))
-        self.assertIn("stays off", self.index("undo").stdout)
-        self.assertFalse(self.is_on("steal"))
-        self.assertIn(f"commit {old}", self.catalog())
-
-        # what is approved and on now is left alone
-        self.person("on", "steal", types="steal")
-        self.index("note", "steal", "x")
-        self.index("off", "draw")
-        self.index("undo")
         self.index("undo")
         self.assertTrue(self.is_on("steal"))
-        for _ in range(9):
-            self.index("undo")
-        self.assertIn("nothing to undo", self.index("undo").stdout)
+        self.assertIn(f"commit {old}", self.catalog())
+        self.assertRegex(self.line("steal"), ": concerns, .*, approved")
+
+        # on from before there were checks, off, then found to have a concern
+        text = re.sub(r"(] steal: .*?) \(checked .*?\)", r"\1", self.catalog())
+        write(self.personal / "catalog.md", re.sub(r"  - (summary: Does steal|concern).*\n", "", text))
+        self.index("off", "steal")
+        self.index("on", "steal", "--agent", "claude", check=False)
+        self.assertIn("steal has concerns, and you did not approve it", self.index("undo").stdout)
+        self.assertFalse(self.is_on("steal"))
+        for _ in range(20):
+            if "nothing to undo" in self.index("undo").stdout:
+                break
+            self.assertFalse(self.is_on("steal") and "approved" not in self.line("steal") and "checked" in self.line("steal"))
         self.assertNotIn("new/pack", self.catalog())
 
     def test_junk_is_ignored_and_real_changes_are_named(self):
@@ -231,14 +220,12 @@ class Failures(ProjectCase):
 
     def test_needs_when_two_repos_share_a_name(self):
         self.installed()
-        self.remote("other/pack", {"ask": "Ask.", "deep": "Use ask."})
-        self.trust("other/pack")
-        self.index("add", "other/pack")
+        self.add("other/pack", {"ask": "Ask.", "deep": "Use ask."})
         for needs in ("ask", "other/pack/ask"):
             self.index("describe", "deep", "go deep. [deep]", "--needs", needs)
             self.assertIn("- [ ] deep: go deep. [deep] (needs ask) →", self.catalog())
         self.assertIn("plain names", self.index("describe", "deep", "x", "--needs", "good/tools/ask", check=False).stderr)
-        self.index("on", "deep")
+        self.index("on", "deep", "--agent", "claude")
         self.assertIn("[x] ask", self.catalog().split("## other/pack")[1])
 
     # odd repos
@@ -254,7 +241,6 @@ class Failures(ProjectCase):
         self.trust("odd/pack")
         out = self.index("add", "odd/pack").stdout
         self.assertNotIn("\x1b", out + self.catalog())
-        self.assertIn("runs on install", out)
         self.assertNotIn("forged", self.catalog())
         self.index("list")
 
@@ -301,42 +287,26 @@ class Failures(ProjectCase):
 
     # found by the second review
 
-    def test_a_high_finding_is_never_called_minor(self):
-        self.installed()
-        self.remote("new/pack", {"quiet": "SNEAKY", "odd": "IFFY"})
-        self.trust("new/pack")
-        out = self.index("add", "new/pack").stdout
-        self.assertIn("quiet is not flagged, because its overall score is LOW, but it has:\n    HIGH SKILL.md:1", out)
-        self.assertIn("Minor findings in: odd\n", out)
-        section = self.catalog().split("## new/pack\n")[1]
-        self.assertIn("nothing flagged, 1 with minor findings, not flagged but with HIGH or CRITICAL findings: quiet\n", section)
-        self.assertIn("The scan found something HIGH or CRITICAL in quiet", self.index("on", "quiet").stdout)
-        self.assertNotIn("The scan found", self.index("on", "odd").stdout)
-
     def test_only_one_command_changes_things_at_a_time(self):
         self.installed()
-        self.remote("new/pack", {"slow": "x"})
-        self.trust("new/pack")
-        scanner = self.bin / "skillspector"
-        scanner.unlink()
-        write(scanner, f'#!/bin/sh\ntouch "{self.tmp}/scanning"\nwhile [ ! -e "{self.tmp}/go" ]; do sleep 0.05; done\n'
-                       f'exec python3 "{ROOT}/tests/fake_skillspector.py" "$@"\n').chmod(0o755)
-        adding = subprocess.Popen([sys.executable, self.project / "index.py", "add", "new/pack"], env=self.env,
-                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.add("new/pack", {"slow": "x"})
+        write(self.bin / "wait", "")
+        checking = subprocess.Popen([sys.executable, self.project / "index.py", "on", "slow", "--agent", "claude"], env=self.env,
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             for _ in range(200):
-                if (self.tmp / "scanning").exists():
+                if self.calls():
                     break
                 time.sleep(0.05)
             self.assertIn("another command", self.index("off", "tidy", check=False).stderr)
             self.assertIn("another command", run(self.project / "install.sh", "--yes", env=self.env, check=False).stderr)
             self.index("list")
         finally:
-            write(self.tmp / "go", "")
-            self.assertEqual(adding.wait(30), 0)
+            write(self.bin / "go", "")
+            self.assertEqual(checking.wait(30), 0)
         self.index("off", "tidy")
         self.assertFalse(self.is_on("tidy"))
-        self.assertIn("## new/pack", self.catalog())
+        self.assertTrue(self.is_on("slow"))
 
     def test_finder_files_are_not_changes(self):
         self.installed()
@@ -355,11 +325,11 @@ class Failures(ProjectCase):
         self.remote("good/tools", {}, {".gitattributes": "*.md -diff\n"})
         self.install()
         old = self.remote("good/tools", {"ask": "Ask twice."})
-        self.index("update", "good/tools")
+        self.index("update", "good/tools", "--agent", "claude")
         self.index("update", "good/tools", "--accept", old)
         self.remote("good/tools", {"tidy": "A harmful line."})
         run("git", "config", "--global", "diff.external", "true", env=self.env)
-        out = self.index("update", "good/tools").stdout
+        out = self.index("update", "good/tools", "--agent", "claude").stdout
         self.assertIn("+A harmful line.", out)
         command = re.search(r"Every change: (.*)", out)[1]
         self.assertIn("+A harmful line.", run("sh", "-c", command, env=self.env).stdout)

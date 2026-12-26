@@ -1,3 +1,4 @@
+import json
 import os
 import pty
 import shutil
@@ -22,13 +23,14 @@ def skill(folder, name, body="Do it.", description="Use for tests."):
 
 
 class TempCase(unittest.TestCase):
-    """A temporary folder, with the fake scanner first on PATH."""
+    """A temporary folder, with fake agents first on PATH."""
 
     def setUp(self):
         self.tmp = self.folder()
         self.bin = self.tmp / "bin"
         self.bin.mkdir()
-        (self.bin / "skillspector").symlink_to(ROOT / "tests/fake_skillspector.py")
+        for agent in ("claude", "opencode"):
+            (self.bin / agent).symlink_to(ROOT / "tests/fake_agent.py")
         old = os.environ["PATH"]
         os.environ["PATH"] = f"{self.bin}:{old}"
         self.addCleanup(os.environ.__setitem__, "PATH", old)
@@ -111,23 +113,25 @@ class ProjectCase(TempCase):
         write(self.bin / "gh", FAKE_GH).chmod(0o755)
         good = self.remote("good/tools", {"tidy": "Tidy up.", "plan": "Make a plan. Use the **ask** skill.", "ask": "Ask."})
         words = self.remote("fine/words", {"prose": "Fix prose."})
-        files = {name: (ROOT / name).read_text() for name in ("index.py", "install.sh", ".gitignore", "skill/SKILL.md", "hooks/pre-push")}
+
+        def checked(repo, name):
+            files = run("git", "rev-parse", f"HEAD:skills/{name}", cwd=self.remotes / repo, env=self.env).stdout.strip()
+            return f"(checked 2026-12-25 by claude some-model: nothing found, files {files}) → repos/{repo}/skills/{name}/SKILL.md"
+        files = {name: (ROOT / name).read_text() for name in ("index.py", "install.sh", ".gitignore", "skill/SKILL.md", "security-check.md", "hooks/pre-push")}
         self.publish({**files, "README.md": "# The project\n",
                       "authors.default.md": "# Authors I trust\n\n- github.com/good\n- github.com/fine\n", "catalog.default.md": f"""# Skills
 
 ## good/tools
-commit {good}, scanned 2026-12-25, nothing serious
-AI review: fine.
+commit {good}
 
-- [ ] ask: ask questions. [question] → repos/good/tools/skills/ask/SKILL.md
-- [ ] plan: make a plan. [plan] (needs ask) → repos/good/tools/skills/plan/SKILL.md
-- [x] tidy: tidy code. [clean] → repos/good/tools/skills/tidy/SKILL.md
+- [ ] ask: ask questions. [question] {checked("good/tools", "ask")}
+- [ ] plan: make a plan. [plan] (needs ask) {checked("good/tools", "plan")}
+- [x] tidy: tidy code. [clean] {checked("good/tools", "tidy")}
 
 ## fine/words
-commit {words}, scanned 2026-12-25, nothing serious
-AI review: fine.
+commit {words}
 
-- [ ] prose: fix prose. [writing] → repos/fine/words/skills/prose/SKILL.md
+- [ ] prose: fix prose. [writing] {checked("fine/words", "prose")}
 """})
         self.clone(PUBLIC)
 
@@ -195,11 +199,21 @@ AI review: fine.
     def index(self, *args, check=True, stdin=subprocess.DEVNULL):
         return run(sys.executable, self.project / "index.py", *args, env=self.env, check=check, stdin=stdin)
 
-    def remove_scanner(self):
-        """Hide the fake scanner, and a real one if this computer has it."""
-        (self.bin / "skillspector").unlink()
-        folders = [f for f in self.env["PATH"].split(":") if not Path(f, "skillspector").exists()]
-        self.env["PATH"] = ":".join(folders)
+    def remove_agents(self, *agents):
+        """Hide the fake agents, and real ones if this computer has them."""
+        agents = agents or ("claude", "opencode")
+        for agent in agents:
+            (self.bin / agent).unlink()
+        self.env["PATH"] = ":".join(f for f in self.env["PATH"].split(":")
+                                    if not any(Path(f, agent).exists() for agent in agents))
+
+    def calls(self):
+        """Every check that ran, as the fake agent saw it."""
+        log = self.bin / "calls.log"
+        return [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+
+    def checked(self):
+        return sorted(call["skill"] for call in self.calls())
 
     def break_git(self, pattern):
         """Make Git fail for commands that match a shell pattern. Returns the way to repair it."""
@@ -208,18 +222,15 @@ AI review: fine.
         fake.chmod(0o755)
         return fake.unlink
 
-    def add_unscanned(self, repo, skills):
-        """Add a repo on a computer without the scanner, which then gets one."""
-        self.remote(repo, skills)
+    def add(self, repo, skills, extra=None):
+        """Add a repo with these skills, from an author who is trusted. Returns the commit."""
+        sha = self.remote(repo, skills, extra)
         self.trust(repo)
-        with_scanner = self.env["PATH"]
-        self.remove_scanner()
-        self.person("add", repo, types=repo)
-        (self.bin / "skillspector").symlink_to(ROOT / "tests/fake_skillspector.py")
-        self.env["PATH"] = with_scanner
+        self.index("add", repo)
+        return sha
 
     def person(self, *args, types):
-        """Run index.py in a terminal and type an answer, like a person would."""
+        """Run index.py in a terminal and type an answer, like a person would. More answers go on lines of their own."""
         ours, theirs = pty.openpty()
         os.write(ours, f"{types}\n".encode())
         try:
@@ -234,6 +245,10 @@ AI review: fine.
 
     def is_on(self, name):
         return f"- [x] {name}: " in self.catalog()
+
+    def line(self, name):
+        """A skill's catalog line."""
+        return next(line for line in self.catalog().splitlines() if line.startswith("- [") and f"] {name}: " in line)
 
     def catalog(self):
         return (self.personal / "catalog.md").read_text()

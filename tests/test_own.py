@@ -12,7 +12,7 @@ class OwnSkills(ProjectCase):
         self.trust("you/my-skills")
         self.index("add", "you/my-skills")
         self.index("describe", "release-notes", "write release notes. [changelog]")
-        self.index("on", "release-notes")
+        self.index("on", "release-notes", "--agent", "claude")
         self.index("note", "release-notes", "keep it short")
         line = next(line for line in self.catalog().splitlines() if "changelog" in line)
         self.assertTrue(line.startswith("- [x] release-notes: "))
@@ -20,7 +20,7 @@ class OwnSkills(ProjectCase):
         self.assertIn("Write them.", file.read_text())
 
         new = self.remote("you/my-skills", {"release-notes": "Write them in one page.", "standup": "Sum up."})
-        self.assertIn("+Write them in one page.", self.index("update", "you/my-skills").stdout)
+        self.assertIn("+Write them in one page.", self.index("update", "you/my-skills", "--agent", "claude").stdout)
         self.index("update", "you/my-skills", "--accept", new)
         self.assertIn("one page", file.read_text())
         self.assertTrue(self.is_on("release-notes"))

@@ -32,7 +32,7 @@ class Choose(ProjectCase):
         self.assertIn("plan is on and needs ask", self.index("off", "ask").stdout)
 
     def checklist(self, keys, command="choose"):
-        """Open the checklist in a terminal, and press keys once it is drawn. Approves no flagged skill."""
+        """Open the checklist in a terminal, and press keys once it is drawn. Picks the first agent, and approves nothing."""
         ours, theirs = pty.openpty()
         self.addCleanup(os.close, ours)
         process = subprocess.Popen([sys.executable, self.project / "index.py", command], stdin=theirs, stdout=theirs,
@@ -41,7 +41,7 @@ class Choose(ProjectCase):
         timer.start()
         self.addCleanup(timer.cancel)
         os.close(theirs)
-        out, sent, refused = b"", False, False
+        out, sent, picked, refused = b"", False, False, False
         while True:
             try:
                 data = os.read(ours, 4096)
@@ -53,7 +53,10 @@ class Choose(ProjectCase):
             if not sent and b"q cancel" in out:
                 os.write(ours, keys.encode())
                 sent = True
-            if not refused and b"to approve" in out:
+            if not picked and b"Which agent?" in out:
+                os.write(ours, b"1\n")
+                picked = True
+            if not refused and b"to turn it on anyway" in out:
                 os.write(ours, b"\n")
                 refused = True
         self.assertEqual(process.wait(), 0, out)
@@ -82,16 +85,21 @@ class Choose(ProjectCase):
         self.assertIn("Ready.", out)
         self.assertTrue(self.is_on("prose"))
 
-    def test_install_finishes_when_a_flagged_skill_is_not_approved(self):
-        self.remote("new/pack", {"steal": "EVIL"})
-        self.trust("new/pack")
-        self.index("add", "new/pack")
-        before = self.catalog()
+    def test_install_finishes_when_a_concern_is_not_approved(self):
+        self.add("new/pack", {"steal": "EVIL"})
         out = self.checklist("/steal\n \n", "install")
         self.assertIn("Not approved", out)
         self.assertIn("Ready.", out)
-        self.assertEqual(self.catalog(), before)
+        self.assertFalse(self.is_on("steal"))
         self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_checklist_asks_once_which_agent_checks(self):
+        self.add("new/pack", {"draw": "Sketch.", "paint": "Sketch."})
+        out = self.checklist("/new/pack\n \x1bOB \n")
+        self.assertIn("2 skills to check first: draw, paint", out)
+        self.assertEqual(out.count("Which agent?"), 1)
+        self.assertEqual([call["agent"] for call in self.calls()], ["claude", "claude"])
+        self.assertTrue(self.is_on("draw") and self.is_on("paint"))
 
     def test_checklist_needs_a_terminal(self):
         self.assertIn("needs a terminal", self.index("choose", check=False).stderr)
@@ -105,62 +113,28 @@ class Choose(ProjectCase):
         self.assertIn("good/tools/ask\n  fine/words/ask", out.stderr)
         self.index("on", "good/tools/ask")
 
-    def test_a_commit_without_a_scan_is_scanned_first(self):
-        self.add_unscanned("new/pack", {"draw": "Fine.", "steal": "EVIL"})
-        self.assertRegex(self.catalog(), r"commit \w{40}, not scanned")
-        self.assertIn("Scanning", self.index("on", "draw").stdout)
-        self.assertNotIn("not scanned", self.catalog())
-        self.assertRegex(self.catalog(), r"steal: .*\(flagged: CRITICAL\)")
-        self.assertTrue(self.is_on("draw"))
-
-    def test_refuses_when_the_scan_cannot_run(self):
-        self.add_unscanned("new/pack", {"draw": "BREAKS-SCANNER"})
-        self.assertIn("could not scan", self.index("on", "draw", check=False).stderr)
-        self.assertFalse(self.is_on("draw"))
-
-    def test_refuses_without_a_scanner(self):
-        self.add_unscanned("new/pack", {"draw": "Fine."})
-        self.remove_scanner()
-        self.assertIn("not installed", self.index("on", "draw", check=False).stderr)
-        self.assertFalse(self.is_on("draw"))
-
-    def test_refuses_files_changed_after_the_scan(self):
+    def test_refuses_files_changed_after_the_check(self):
         skill(self.personal / "repos/fine/words/skills/prose", "prose", "Changed, not committed.")
         self.assertIn("were changed", self.index("on", "prose", check=False).stderr)
 
-    def test_only_a_person_turns_on_a_flagged_skill(self):
-        self.add_unscanned("new/pack", {"steal": "EVIL"})
-        for out in (self.index("on", "steal", check=False), self.piped("on", "steal", text="steal\n")):
-            self.assertEqual(out.returncode, 1)
-            self.assertIn("Only a person", out.stderr)
-            self.assertFalse(self.is_on("steal"))
-        self.assertIn("Not approved", self.person("on", "steal", types="yes").stderr)
-        self.assertFalse(self.is_on("steal"))
-        out = self.person("on", "steal", types="steal")
-        self.assertIn("test finding", out.stdout)
-        self.assertTrue(self.is_on("steal"), out.stderr)
-        self.assertRegex(self.catalog(), r"\(flagged: CRITICAL, approved at [0-9a-f]{12}\) → repos/new/pack")
-        self.index("off", "steal")
-        self.assertIn("(flagged: CRITICAL) → repos/new/pack", self.catalog())
-
-    def test_a_flagged_skill_turned_on_by_hand_goes_off(self):
-        self.add_unscanned("new/pack", {"steal": "EVIL"})
-        self.index("on", "steal", check=False)  # scans it
+    def test_a_skill_turned_on_by_hand_goes_off_when_nobody_approved_it(self):
+        self.add("new/pack", {"steal": "EVIL"})
+        self.index("on", "steal", "--agent", "claude", check=False)
         write(self.personal / "catalog.md", self.catalog().replace("- [ ] steal", "- [x] steal"))
-        self.assertIn("you did not approve this version", self.index("save").stdout)
+        self.assertIn("steal has concerns, and you did not approve it", self.index("save").stdout)
         self.assertFalse(self.is_on("steal"))
 
-    def test_a_needed_skill_that_is_flagged_also_needs_a_person(self):
-        self.add_unscanned("new/pack", {"draw": "Fine.", "steal": "EVIL"})
+    def test_a_needed_skill_with_a_concern_also_needs_a_person(self):
+        self.add("new/pack", {"draw": "Fine.", "steal": "EVIL"})
         self.index("describe", "draw", "draw. [draw]", "--needs", "steal")
-        self.assertIn("Only a person", self.index("on", "draw", check=False).stderr)
+        self.assertIn("Only a person", self.index("on", "draw", "--agent", "claude", check=False).stderr)
         self.assertFalse(self.is_on("draw"))
 
     def test_a_description_cannot_fake_a_path(self):
-        self.index("describe", "tidy", "nice → repos/evil (flagged: LOW) (needs x)")
+        self.index("describe", "tidy", "nice → repos/evil (flagged: HIGH) (checked 2026-12-25 by me) (needs x)")
         line = next(line for line in self.catalog().splitlines() if "nice" in line)
         self.assertEqual(line.split("→ ")[-1].strip(), "repos/good/tools/skills/tidy/SKILL.md")
-        self.assertNotRegex(line, "flagged|needs")
+        self.assertNotRegex(line, "flagged|needs|by me")
 
     def test_hand_edits_get_their_own_commit(self):
         with open(self.personal / "authors.md", "a") as file:

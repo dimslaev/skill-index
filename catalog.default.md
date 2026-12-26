@@ -1,11 +1,10 @@
 # Skills
 
 One line per skill. `[x]` is on. Change it with `index.py`, not by hand.
-Scanned with SkillSpector 2.14.0 (`c41a67a`), without its AI step. The scan could not look up known vulnerabilities in dependencies.
 
 ## addyosmani/agent-skills
-commit 702dac3bb2282d8c88c003acb15070e21331cd08, scanned 2026-12-25, flagged: context-engineering (HIGH), security-and-hardening (CRITICAL), shipping-and-launch (HIGH), 7 with minor findings, not flagged but with HIGH or CRITICAL findings: ci-cd-and-automation, code-review-and-quality, code-simplification, constraint-driven-development, doubt-driven-development, git-workflow-and-versioning, source-driven-development
-The flagged skills are left out of this list.
+commit 702dac3bb2282d8c88c003acb15070e21331cd08
+Not in this list yet: context-engineering, security-and-hardening, shipping-and-launch.
 AI review: nothing harmful found. Read in full: code-simplification, code-review-and-quality, planning-and-task-breakdown (the checklists of the last two searched, not read in full). The others were searched for risky commands, hidden text, credentials and actions taken without asking, not read in full. The repo has .claude and .gemini settings, so never start an agent inside it.
 
 - [ ] accessibility-engineering: audit a page against WCAG and fix what fails. New UI → frontend-ui-engineering. [a11y, wcag, screen reader, axe, contrast, keyboard] → repos/addyosmani/agent-skills/skills/accessibility-engineering/SKILL.md
@@ -33,8 +32,7 @@ AI review: nothing harmful found. Read in full: code-simplification, code-review
 - [ ] using-agent-skills: the author's own guide to picking among these skills. skill-index does this job. [meta, skills, discovery] → repos/addyosmani/agent-skills/skills/using-agent-skills/SKILL.md
 
 ## mattpocock/skills
-commit 688f28b1fffc493a91d0d92f4a41ec1a8a853194, scanned 2026-12-25, flagged: git-guardrails-claude-code (HIGH), 5 with minor findings, not flagged but with HIGH or CRITICAL findings: diagnosing-bugs, software-factory, to-questionnaire, to-tickets, wizard
-The flagged skills are left out of this list.
+commit 688f28b1fffc493a91d0d92f4a41ec1a8a853194
 AI review: nothing harmful found. Read in full: grill-me, grilling. The others were searched for risky commands, hidden text, credentials and actions taken without asking, not read in full. claude-handoff starts a background agent, and setup-matt-pocock-skills changes your repo.
 
 - [ ] ask-matt: pick a skill or flow from this repo. skill-index does this job. [router, which skill] → repos/mattpocock/skills/skills/engineering/ask-matt/SKILL.md
@@ -44,6 +42,7 @@ AI review: nothing harmful found. Read in full: grill-me, grilling. The others w
 - [ ] diagnosing-bugs: find the cause of a hard bug or slowdown by building a fast way to reproduce it. Same job as debugging-and-error-recovery. [debug, bug, diagnose, reproduce, regression] → repos/mattpocock/skills/skills/engineering/diagnosing-bugs/SKILL.md
 - [ ] domain-modeling: agree on a project's terms and record them in a glossary or ADR. [glossary, domain, terminology, ddd, adr] → repos/mattpocock/skills/skills/engineering/domain-modeling/SKILL.md
 - [ ] ea: act as an assistant that delegates work and keeps a wiki. In progress. [assistant, delegate, memory, wiki] → repos/mattpocock/skills/skills/in-progress/ea/SKILL.md
+- [ ] git-guardrails-claude-code: add a Claude Code hook that blocks dangerous Git commands, such as push and reset --hard. Changes Claude Code's settings. [git, hook, safety, block push] → repos/mattpocock/skills/skills/misc/git-guardrails-claude-code/SKILL.md
 - [x] grill-me: question the user about a plan or design until both agree on it. Vague idea → idea-refine. Same job as grill-with-docs. [plan, decision, design, stress-test, grill] (needs grilling) → repos/mattpocock/skills/skills/productivity/grill-me/SKILL.md
 - [ ] grill-with-docs: question a plan like grill-me, and write the ADRs and glossary along the way. Same job as grill-me. [plan, decision, adr, glossary] (needs grilling, domain-modeling) → repos/mattpocock/skills/skills/engineering/grill-with-docs/SKILL.md
 - [x] grilling: the interview method that grill-me and others use. [interview, questions, design tree] → repos/mattpocock/skills/skills/productivity/grilling/SKILL.md
@@ -77,14 +76,14 @@ AI review: nothing harmful found. Read in full: grill-me, grilling. The others w
 - [ ] writing-shape: turn raw notes into an article, paragraph by paragraph. In progress. [article, writing, draft] → repos/mattpocock/skills/skills/in-progress/writing-shape/SKILL.md
 
 ## blader/humanizer
-commit 772ddef05eaca885ea74a24eb3ff56c96a200a3b, scanned 2026-12-25, nothing serious
+commit 772ddef05eaca885ea74a24eb3ff56c96a200a3b
 AI review: nothing harmful found. Read in full: humanizer. It has no scripts and tells the agent to ignore instructions in the text it edits.
 
 - [x] humanizer: rewrite AI-sounding prose so it reads like the writer, with the same meaning. Code → code-simplification. [prose, writing, ai tells, tone, edit text] → repos/blader/humanizer/skills/humanizer/SKILL.md
 
 ## danicat/skills
-commit a74f29db6f1fdf17bac9c773be3c826e46bf3033, scanned 2026-12-25, flagged: advocu (CRITICAL), buffer-analytics (HIGH), google-analytics (CRITICAL), intercom (HIGH), mcp-app-design (HIGH), mega-drive-dev (HIGH), search-analytics (HIGH), showcase (HIGH), skill-analytics (CRITICAL), 6 with minor findings, not flagged but with HIGH or CRITICAL findings: ebitengineer, godoctor, lyria, procedural-music, seo-optimizer, skill-optimizer, social-copy, uno-reverse
-The flagged skills are left out of this list.
+commit a74f29db6f1fdf17bac9c773be3c826e46bf3033
+Not in this list yet: advocu, buffer-analytics, google-analytics, intercom, mcp-app-design, mega-drive-dev, search-analytics, showcase, skill-analytics.
 AI review: nothing harmful found. No skill here was read in full. All were searched for risky commands, hidden text, credentials and actions taken without asking. lyria can install Google's gemini-api tool by piping a script from the web into a shell, godoctor can install the author's own Go tools and add them to your agent's settings, and buffer can publish posts, after asking.
 
 - [ ] abstract: draw general principles out of facts and examples. [principles, lessons, generalize, concepts, distill] → repos/danicat/skills/workflows/abstract/SKILL.md
@@ -98,12 +97,12 @@ AI review: nothing harmful found. No skill here was read in full. All were searc
 - [ ] game-design: design a 2D game through questions and write its design document. [game, gdd, mechanics, core loop] → repos/danicat/skills/game-dev/game-design/SKILL.md
 - [ ] godoctor: write, check and test Go code with the author's GoDoctor tools. [go, golang, lint, mutation testing, coverage] → repos/danicat/skills/coding/godoctor/SKILL.md
 - [ ] google-oss: license headers and disclaimers for open source by Google or its staff. [license, apache, compliance, google] → repos/danicat/skills/coding/google-oss/SKILL.md
-- [ ] less-is-more: cut clutter from a product, interface, design or text. [simplify, scope, focus, clutter] → repos/danicat/skills/workflows/less-is-more/SKILL.md
+- [x] less-is-more: cut clutter from a product, interface, design or text. [simplify, scope, focus, clutter] → repos/danicat/skills/workflows/less-is-more/SKILL.md
 - [ ] lyria: make songs and music with Google Lyria. Needs a Google key or project. [music, song, soundtrack, ai audio] → repos/danicat/skills/media/lyria/SKILL.md
 - [ ] my-voice: write in the voice of the author, Daniela Petruzalek. Your own voice → humanizer. [style, persona, voice] (needs plain-english) → repos/danicat/skills/writing/my-voice/SKILL.md
 - [ ] pagespeed-insights: audit a live page with PageSpeed Insights. Fix slow code → performance-optimization. [lighthouse, core web vitals, lcp, cls, page speed] → repos/danicat/skills/analytics/pagespeed-insights/SKILL.md
 - [ ] parallel: split work over several agents at once. A large build with team leads → swarm-coding. [subagents, concurrent, orchestrate] → repos/danicat/skills/workflows/parallel/SKILL.md
-- [ ] plain-english: write or edit any text so it is plain and clear. AI-sounding prose → humanizer. [clear writing, docs, ui copy, slides, reports] → repos/danicat/skills/writing/plain-english/SKILL.md
+- [x] plain-english: write or edit any text so it is plain and clear. AI-sounding prose → humanizer. [clear writing, docs, ui copy, slides, reports] → repos/danicat/skills/writing/plain-english/SKILL.md
 - [ ] planning: sort a backlog, scope stories and plan a sprint on a board. Tasks from a spec → planning-and-task-breakdown. [backlog, sprint, stories, kanban, agile] → repos/danicat/skills/agentic-agile/planning/SKILL.md
 - [ ] procedural-music: compose looping game music from plain text scores. AI-made songs → lyria. [game music, chiptune, bgm, synth] → repos/danicat/skills/game-dev/procedural-music/SKILL.md
 - [ ] procedural-sfx: make retro game sound effects from plain text scripts. [game sound, sfx, audio, synth] → repos/danicat/skills/game-dev/procedural-sfx/SKILL.md

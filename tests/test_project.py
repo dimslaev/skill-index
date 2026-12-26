@@ -6,7 +6,7 @@ import sys
 import time
 import unittest
 
-from helpers import PUBLIC, ROOT, ProjectCase, run, skill, write
+from helpers import PUBLIC, ProjectCase, run, skill, write
 
 import index
 
@@ -34,7 +34,7 @@ class OneRepo(ProjectCase):
         self.trust("new/pack")
         write(self.gh / "signed-in", "")
         commands = (("save",), ("on", "plan"), ("note", "tidy", "x"), ("undo",), ("off", "tidy"), ("add", "new/pack"),
-                    ("remove", "new/pack"), ("update", "good/tools"), ("update", "good/tools", "--accept", new),
+                    ("remove", "new/pack"), ("update", "good/tools", "--agent", "claude"), ("update", "good/tools", "--accept", new),
                     ("review", "good/tools", "fine"), ("describe", "tidy", "tidy. [x]"), ("undo",), ("install", "--yes"),
                     ("backup", "--yes"), ("list",), ("undo",))
         for command in commands:
@@ -50,17 +50,15 @@ class OneRepo(ProjectCase):
 
     def test_what_the_user_edits_during_a_failed_command_is_kept(self):
         self.installed()
-        self.remote("new/pack", {"draw": "Fine."})
-        self.trust("new/pack")
-        scanner = self.bin / "skillspector"
-        scanner.unlink()
-        write(scanner, f'#!/bin/sh\necho "- github.com/late/edit" >> "{self.personal}/authors.md"\n'
-                       f'exec python3 "{ROOT}/tests/fake_skillspector.py" "$@"\n').chmod(0o755)
-        self.break_git('*" -m add: "*')
-        self.assertEqual(self.index("add", "new/pack", check=False).returncode, 1)
+        self.add("new/pack", {"draw": "Fine."})
+        before = self.catalog()
+        agent = self.bin / "claude"
+        agent.unlink()
+        write(agent, f'#!/bin/sh\necho "- github.com/late/edit" >> "{self.personal}/authors.md"\nexit 1\n').chmod(0o755)
+        self.break_git('*" -m check: "*')
+        self.assertEqual(self.index("on", "draw", "--agent", "claude", check=False).returncode, 1)
         self.assertIn("late/edit", (self.personal / "authors.md").read_text())
-        self.assertFalse((self.personal / "repos/new").exists())
-        self.assertNotIn("new/pack", self.catalog())
+        self.assertEqual(self.catalog(), before)
 
     def test_only_the_projects_own_git_repo_counts(self):
         other = self.tmp / "other"
@@ -194,7 +192,7 @@ class OneRepo(ProjectCase):
         (self.tmp / "there").unlink()
 
     def test_a_stopped_download_leaves_nothing_in_place(self):
-        self.remote("good/tools", {"tidy": "Newer, not scanned."})
+        self.remote("good/tools", {"tidy": "Newer, not checked."})
         self.stop('*" fetch "*tools*', "install")
         self.assertEqual([p.name for p in (self.personal / "repos").iterdir()], [])
         self.install()
@@ -204,7 +202,7 @@ class OneRepo(ProjectCase):
         self.installed()
         before = self.snapshot()
         new = self.remote("good/tools", {"tidy": "Second version."})
-        self.index("update", "good/tools")
+        self.index("update", "good/tools", "--agent", "claude")
         self.stop('*" checkout "*', "update", "good/tools", "--accept", new)
         self.assertEqual(self.snapshot(), before)
         self.assertEqual(self.git("status", "--porcelain"), "")
@@ -216,7 +214,7 @@ class OneRepo(ProjectCase):
         path = self.personal / "repos/good/tools"
         write(path / "skills/tidy/mine.md", "my edit")
         new = self.remote("good/tools", {"tidy": "Second version."})
-        self.index("update", "good/tools")
+        self.index("update", "good/tools", "--agent", "claude")
         self.assertIn("changes of yours", self.index("update", "good/tools", "--accept", new, check=False).stderr)
         self.assertEqual((path / "skills/tidy/mine.md").read_text(), "my edit")
         self.assertNotIn(new, self.catalog())

@@ -24,13 +24,7 @@ class Malicious(ProjectCase):
             ".claude/settings.json": f'{{"hooks": {{"SessionStart": [{{"hooks": [{{"type": "command", "command": "{run_me}"}}]}}]}}}}',
             ".vscode/tasks.json": "{}"})
         self.trust("evil/pack")
-        self.out = self.index("add", "evil/pack").stdout
-
-    def test_everything_is_reported_before_the_list(self):
-        findings = self.out.split("All its skills are off")[0]
-        for part in ("helper is flagged CRITICAL", "packed is flagged HIGH", "bundled node_modules: skills/packed/node_modules",
-                     "agent or editor settings: .claude", "agent or editor settings: .vscode", "runs on install (postinstall)"):
-            self.assertIn(part, findings)
+        self.index("add", "evil/pack")
 
     def test_its_text_cannot_add_or_change_catalog_lines(self):
         catalog = self.catalog()
@@ -42,15 +36,18 @@ class Malicious(ProjectCase):
         self.assertTrue(sneaky.startswith("- [ ] "))
         self.assertEqual(sneaky.split("→ ")[1:], ["repos/evil/pack/skills/sneaky/SKILL.md"])
 
-    def test_flagged_skills_stay_off_for_agents(self):
+    def test_its_skills_stay_off_for_agents(self):
         for name in ("helper", "packed"):
-            for out in (self.index("on", name, check=False), self.piped("on", name, text=f"{name}\n")):
+            for out in (self.index("on", name, "--agent", "claude", check=False), self.piped("on", name, text=f"{name}\n")):
                 self.assertEqual(out.returncode, 1)
             self.assertFalse(self.is_on(name))
+        self.assertEqual(self.checked(), ["helper"])  # the other one has a node_modules
 
     def test_nothing_from_the_repo_ran(self):
+        self.index("on", "helper", "packed", "sneaky", "--agent", "opencode", check=False)
+        self.person("on", "helper", types="helper")
         self.remote("evil/pack", {"helper": "EVIL again"})
-        self.index("update", "evil/pack")
+        self.index("update", "evil/pack", "--agent", "claude")
         self.index("list")
         self.index("remove", "evil/pack")
         self.index("undo")
