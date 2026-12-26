@@ -22,7 +22,7 @@ agent → ~/.claude/skills/skill-index (link) → skill/SKILL.md
 | `personal/` | Your choices, tracked in this same repo: `catalog.md`, `notes/` and `authors.md`. The public project has no such folder |
 | `personal/repos/` | The skill repos, as plain clones that Git ignores. Removed ones are kept in `.removed/`, so undo works offline |
 | `hooks/pre-push` | Installed as a Git hook. Stops a push of your choices to the public project |
-| `check.sh` | Runs all tests, doc links included |
+| `check.sh` | Runs all tests side by side, doc links included |
 
 ## Rules
 
