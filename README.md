@@ -1,13 +1,17 @@
 # skill-index
 
-Your coding agent picks the right skill for each task, by itself.
+One skill that finds and uses all your others, in every agent you have.
 
-You install one skill. It knows about 105 others and loads one only when you need it.
+Install the skills you want once. Your agent picks the right one for each task and loads only that one.
 
-```mermaid
-flowchart LR
-  A["You ask:<br>review this branch"] --> B["skill-index<br>finds the right skill"] --> C["Your agent uses<br>code-review"]
-```
+- ✅ **One install, all your agents.** Claude Code, OpenCode, Pi and Freehand share the same skills.
+- ✅ **Saves context.** Your agent searches the list with `grep` and never reads the whole catalog. Skills that are off cost nothing.
+- ✅ **Picks by itself.** Work as usual. It says which skill it uses, and asks only when two do the same job.
+- ✅ **Ready to go.** Eight good skills are on from the start, and about 100 more are one request away.
+- ✅ **Add any skill.** Bring in a whole GitHub repo, or write your own.
+- ✅ **Security check.** Turning on a skill first starts a headless agent session with no tools, which reads the skill and reports anything suspicious.
+- ✅ **Yours to change.** Say "with humanizer, never change quotes" and it sticks, even after updates.
+- ✅ **Private backup.** Keep your choices in a private GitHub repo and restore them on a new computer.
 
 ## Install
 
