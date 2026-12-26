@@ -37,13 +37,13 @@ addyosmani/agent-skills (4 of 26)
 
 Open a new agent session and say "review this branch".
 
-🔒 **What it changes on your computer**
+⚙️ **What it changes on your computer**
 
 It asks before each one:
 
-- 🔗 Links skill-index into your agents' skills folders.
-- 📝 Adds a short paragraph to their instruction files, such as `~/.claude/CLAUDE.md`.
-- 👀 Lets Claude Code read the skills without asking each time.
+- Links skill-index into your agents' skills folders.
+- Adds a short paragraph to their instruction files, such as `~/.claude/CLAUDE.md`.
+- Lets Claude Code read the skills without asking each time.
 
 Needs Git and Python 3.9 or newer. Only Claude Code is tested so far.
 
